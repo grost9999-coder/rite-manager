@@ -403,7 +403,7 @@ const publicServices = [
         ['rates','查公立設施規費','按縣市查詢，將已確認的場館及費用加入預算。'],
         ['towers','查塔位與園區','查閱各縣市官方入口、已公布的櫃位資料及園區照片。'],
         ['rules','了解申辦與契約','先看公立設施的使用條件、費用及一般治喪契約。'],
-        ['services','看公開服務方案','比較公開方案的內容，直接查看業者原始明細。']
+        ['services','看嘉義禮儀服務','找服務據點，比較兩份報價與額外支出。']
       ].map(([id,title,desc])=>`<article><h3>${title}</h3><p>${desc}</p>${linkButton(id,'查看'+title.replace(/^(認識|查看|核對|查|了解|看)/,''))}</article>`).join('')}
     </div>`,
     towers: () => `<h2>塔位與園區</h2>
@@ -424,11 +424,7 @@ const publicServices = [
       ['生前契約與塔位使用權','已有契約者先聯絡原業者，對照附件及未包含費用。購買生前契約或塔位使用權前，可先查適用的契約範本及業者資格。',towerLinks.forms,'內政部契約範本']
     ].map(([title,desc,href,source])=>`<article class="rules-card"><h3>${title}</h3><p>${desc}</p>${url(href,source)}</article>`).join('')}
     </div><div class="guide-actions">${linkButton('rates','查看各縣市規費')}${linkButton('towers','查看塔位與園區')}</div>`,
-    services: () => `<h2>公開禮儀服務方案</h2><p>這裡列出有原始來源可核對的業者公開方案。實際服務地區、日期、規費和加價項目請依書面報價確認。</p>
-    <div class="guide-grid">
-    ${publicServices.map(([name,title,price,desc,source])=>`<article class="rules-card"><span class="guide-tag">業者公開方案</span><h3>${title}</h3><p>${name}　<strong>${money(price)}</strong></p><p>${desc}</p>${url(source,'核對業者官網明細')}</article>`).join('')}
-    </div>
-    <div class="guide-actions">${linkButton('plan','整理我的費用清單')}${linkButton('vendor','我是業者，建立刊登草稿')}</div>`,
+    services: servicesPage,
     vendor: () => {
       const draft=state.vendorDraft || {};
       return `<h2>業者加入</h2>
@@ -487,6 +483,63 @@ const publicServices = [
     setTimeout(()=>URL.revokeObjectURL(object),1000);
   }
 
+  const xie='https://xiehefuneral.com/服務項目/';
+  const wan='https://www.wonann.com.tw/location.php?county=8020090000';
+  const exclusions='館費、冰存、火化、塔位、紙紮與圓滿餐另計。';
+  const offers=[
+    ...publicServices.map(([brand,title,price,desc,href])=>[brand,title,price,desc,href,'請確認接運里程、場館、冰存、火化及安葬費。']),
+    ['協和禮儀社','極簡告別',60000,'無宗教，三日內火化。含接體、壽衣、入殮及環保葬相關代辦。',xie,exclusions],
+    ['協和禮儀社','微儀式葬',98000,'小型中式，約三天兩夜。含基本接運、誦經安排與骨灰罐。',xie,'館方規費、升級儀式及第三方費用另計。',true],
+    ['協和禮儀社','恩典告別',108000,'基督宗教，五天四夜。安排主持、禱告、追思及告別。',xie,'教會人員、樂手、影音及特殊場地費用另詢。',true],
+    ['協和禮儀社','圓滿告別',128000,'中式宗教儀式，含做七。官網比較表與細項天數不一致，請先確認日程。',xie,exclusions],
+    ['萬安生命','依需求詢價',null,'可詢問中式或西式服務。官網的家庭預算舉例不能當作方案報價。','https://www.wonann.com.tw/budget.php','請索取服務明細、場館代墊單據及加價表。']
+  ];
+  const labels=['書面服務報價','另付規費與安葬費','其他加購'];
+  const pair=[0,2], quotes=offers.map(()=>['','','']);
+  const priceText=o=>o[2]===null?'待詢價':money(o[2])+(o[6]?' 起':'');
+  function comparison(){
+    return pair.map((id,i)=>{
+      const o=offers[id];
+      return `<article class="rules-card"><label>方案 ${i?'乙':'甲'}<select data-side="${i}">${offers.map((a,j)=>`<option value="${j}"${id===j?' selected':''}>${a[0]} · ${a[1]}</option>`).join('')}</select></label>
+      <h3>${priceText(o)}</h3><p>${o[3]}</p><p><b>另付或待確認</b><br>${o[5]}</p>${url(o[4],id===6?'查看預算說明':'查看方案原文')}
+      <hr>${labels.map((label,k)=>`<label>${label}<input type="number" inputmode="numeric" min="0" step="1" data-quote="${id}" data-part="${k}" value="${escape(quotes[id][k])}" placeholder="待確認"></label>`).join('')}</article>`;
+    }).join('');
+  }
+  function showDifference(){
+    const el=panel.querySelector('#difference');
+    if(!el)return;
+    const totals=pair.map(id=>quotes[id].map(parseAmount)).map(row=>row.includes(null)?null:row.reduce((a,b)=>a+b,0));
+    el.textContent=pair[0]===pair[1]?'請選擇兩個不同方案。':totals.map((n,i)=>(i?'乙案 ':'甲案 ')+(n===null?'待確認':money(n))).join(' ｜ ')+(totals.includes(null)?'':' ｜ '+(totals[0]===totals[1]?'兩案同額':(totals[0]>totals[1]?'甲':'乙')+'案多 '+money(Math.abs(totals[0]-totals[1]))));
+  }
+  function compareSelect(e){
+    const side=e.target.dataset.side;
+    if(side==null)return;
+    pair[side]=Number(e.target.value);
+    panel.querySelector('#compareCards').innerHTML=comparison();
+    showDifference();
+  }
+  function quoteInput(t){
+    if(t.dataset.quote==null)return;
+    quotes[t.dataset.quote][t.dataset.part]=t.value;
+    showDifference();
+  }
+  function servicesPage(){
+    return `<h2>嘉義禮儀服務比較</h2>
+    <p>整理自三家業者官網（2026/12/13）。收錄不代表合作、評鑑或推薦。請先確認服務地區及當地適用價格。</p>
+    <div class="guide-grid">${[
+      ['萬安生命','0800-899-999','嘉義服務處 · 嘉義市東區忠孝路615號1樓<br>大林慈濟醫院服務處 · 嘉義縣大林鎮民生路2號B2',wan,'核對兩處地址'],
+      ['金麟生命禮儀','0800-555-186','嘉義會館 · 嘉義市殯儀館旁。可先看會館環境，再確認場地使用費。','https://www.gold-kirin.com.tw/hall/嘉義','查看會館與交通'],
+      ['協和禮儀社','0901-349-414','服務範圍含嘉義、雲林、臺南、高雄及屏東。可詢問單項委託。',xie,'查閱服務項目']
+    ].map(([name,tel,desc,href,link])=>`<article class="rules-card"><h3>${name}</h3><p>${desc}</p><a href="tel:${tel.replaceAll('-','')}">撥打 ${tel}</a><br>${url(href,link)}</article>`).join('')}</div>
+    <p class="vendor-preview">若人在醫院，可以先問「這份文件只委託接運或冰存嗎？費用怎麼算？」院內據點資訊不代表院方指定或推薦。</p>
+    <h2>選兩案，核對總支出</h2>
+    <p>下拉選單可換方案。請依書面報價填入新臺幣整數，已包含或確定免付的額外項目填 0。沒問清楚就留白。試算只保留到重新整理頁面。</p>
+    <div id="compareCards" class="guide-grid">${comparison()}</div>
+    <p class="vendor-preview" id="difference" role="status"></p>
+    <details><summary>打電話時可以照著問</summary><p>我們預計在＿＿辦理，約＿＿人，希望保留＿＿。能否提供逐項書面報價，列出接運距離、夜間加價、冰存天數、場地、火化與安葬費？已有契約的項目可以扣除嗎？追加前能否先由家屬確認？</p></details>
+    <div class="guide-actions">${linkButton('rates','核對公立規費')}${linkButton('rules','看契約提醒')}${linkButton('plan','整理費用清單')}${linkButton('vendor','業者建立刊登草稿')}</div>`;
+  }
+
   Object.assign(pages,override);
   function itemRow(id,name,kind,range,remove) {
     const item = state.items[id] || {};
@@ -531,14 +584,14 @@ const publicServices = [
     if (box) box.textContent = '已完成 '+steps.filter(x=>state.checks[x[0]]).length+'／'+steps.length+' 項';
   }
   function render() {
-    panel.innerHTML = `<nav class="guide-nav" aria-label="指南單元">${[['home','指南首頁'],['rites','禮儀教育'],['plan','自訂與費用'],['rates','公立規費'],['towers','塔位與園區'],['steps','身故流程'],['tax','節稅與傳承']].map(([id,label])=>`<button type="button" data-page="${id}" aria-pressed="${active===id}">${label}</button>`).join('')}</nav>
+    panel.innerHTML = `<nav class="guide-nav" aria-label="指南單元">${[['home','指南首頁'],['rites','禮儀教育'],['plan','自訂與費用'],['rates','公立規費'],['towers','塔位與園區'],['steps','身故流程'],['tax','節稅與傳承'],['services','服務比較']].map(([id,label])=>`<button type="button" data-page="${id}" aria-pressed="${active===id}">${label}</button>`).join('')}</nav>
       <p class="storage-note" hidden>此瀏覽環境暫時無法儲存，請下載安排清單。</p>
       <div class="guide-body">${pages[active]()}</div>`;
     const publicList = panel.querySelector('#planPublic');
     if (publicList) publicList.innerHTML = state.publicFees.map(f=>`<div class="guide-fee"><span>${escape(f.county)}｜${escape(f.facility)}・${escape(f.type)}<br><small>${escape(f.note)}</small></span>
       <strong>${f.amount===null ? '待確認' : money(f.amount)}</strong><button type="button" class="secondary" data-action="remove-public" data-id="${f.id}">移除</button></div>`).join('') || '<p class="guide-muted">尚未加入場館費用。</p>';
     renderRites();
-    renderTowers();
+    renderTowers(); if(active==='services') showDifference();
     document.querySelectorAll('.mast-nav button').forEach(button=>{
       if (button.dataset.top===active) button.setAttribute('aria-current','page');
       else button.removeAttribute('aria-current');
@@ -594,7 +647,7 @@ const publicServices = [
   });
   panel.addEventListener('input', e=>{
     const t=e.target;
-    if (t.id==='towerKeyword') { towerKeyword=t.value; renderTowers(); }
+    quoteInput(t); if (t.id==='towerKeyword') { towerKeyword=t.value; renderTowers(); }
     if (t.id==='riteSearch') { keyword=t.value; renderRites(); }
     if (t.dataset.note) { state.notes[t.dataset.note]=t.value; save(); }
     if (t.id==='planLimit') { state.notes.limit=t.value; save(); refreshTotals(); }
@@ -606,7 +659,7 @@ const publicServices = [
   });
   panel.addEventListener('change', e=>{
     const t=e.target;
-    if (t.id==='towerCounty') { towerCounty=t.value; towerKeyword=''; render(); }
+    compareSelect(e); if (t.id==='towerCounty') { towerCounty=t.value; towerKeyword=''; render(); }
     if (t.id==='towerType') { towerType=t.value; renderTowers(); }
     if (t.id==='riteFilter') { ritualFilter=t.value; renderRites(); }
     if (t.id==='guideCounty') { county=t.value; render(); }
