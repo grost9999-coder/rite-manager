@@ -45,7 +45,7 @@ async function test(t,i){
  case 2:page('rates');change({id:'guideCounty',value:county});submit('public',fee);submit('public',fee);page('plan');return out('guideTotal').includes(amt);
  case 3:page('rates');submit('public',{...fee,amount:''});page('plan');return out('guideTotal').includes(fee.facility)&&out('guideTotal').includes('1 項待確認');
  case 4:{page('lookup');let name=i%2?'嘉雲寶塔':'慈雲寶塔';input({id:'term',value:name+[' 水上',' 嘉義縣','，水上鄉',' 南鄉村'][i%4]});return out('found').includes(name)}
- case 5:page('lookup');input({id:'term',value:'不存在測試'+i});act('resetSearch');return out('found').includes('227 筆');
+ case 5:page('lookup');input({id:'term',value:'不存在測試'+i});act('resetSearch');return out('found').includes('234 筆');
  case 6:page('reviews');submit('feedback',{company:'甲社'+i,feedback:'甲留言'+i});act('newDraft');submit('feedback',{company:'乙社'+i,feedback:'乙留言'+i});act('openDraft','1');return panel.innerHTML.includes('甲留言'+i)&&panel.innerHTML.includes('乙社'+i);
  case 7:page('order');submit('proof',{format:'紙本',when:'2026-12-20T10:00',ok:'2026-12-21',make:'3',ship:'1',qty:price});return out('proof').includes('定稿日晚於告別日')&&!out('proof').includes('敬告親友');
  case 8:page('plan');change({dataset:{item:'coffin'},checked:true});input({dataset:{amount:'coffin'},value:price});change({dataset:{feeStatus:'coffin'},value:'已含在契約或包套'});return out('guideTotal').includes('合計 NT$0')&&out('guideTotal').includes('0 項待確認');
