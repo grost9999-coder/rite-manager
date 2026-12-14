@@ -114,7 +114,7 @@ section details summary{padding:12px;color:var(--forest);font-size:18px;cursor:p
 .costline{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid #dce1eb;flex-wrap:wrap}#feeOutput{display:grid;gap:10px;margin:12px 0}.guide-body [hidden]{display:none!important}.guide-body textarea{min-height:120px}.tools{display:flex;justify-content:flex-end;gap:6px;margin:0 0 10px}.tools button{border:0;color:var(--forest);background:#e5e9f5;padding:6px 12px}.tools [aria-pressed=true]{background:var(--forest);color:white}.privacy{margin:20px auto;color:var(--muted)}.privacy summary{cursor:pointer;padding:10px 0}.guide-actions button{overflow-wrap:anywhere;max-width:100%}#msg:not(:empty),#feeMsg:not(:empty){padding:12px;background:#eef2fc;margin-bottom:12px}
 .large body,.large main :is(button,p,small,span,label,input,select,textarea,td,th,summary){font-size:20px;line-height:1.65}.large .welcome button{flex-basis:100%}.large .guide-grid>*{min-width:0}
 @media print{.tools,.masthead,.site-foot,.guide-nav,.privacy,button,.menu,.skip-link{display:none!important}main{width:100%}.guide-body{padding:0;border:0}.guide-grid,.park-tables{display:block}article,li,.guide-item{break-inside:avoid}.guide-body *{color:black!important}}
-</style>
+.guide-body .pilot{margin:0}.tabs{display:flex;gap:6px;margin:16px 0}.tabs button{flex:1;padding:10px 3px;background:#eff2fa;color:#303d69;border:0}.tabs button[aria-pressed=true]{background:#303d69;color:white}.pilot .guide-form{margin:14px 0}.pilot .guide-form label{flex:1 1 160px}.promo{padding:14px;background:#eeeaf6;border-radius:12px;margin:18px 0}.pilot progress{width:100%;accent-color:#40588b}.pilot .costline{align-items:center;overflow-wrap:anywhere}.pilot button:disabled{opacity:.52}.pilot .rules-card{overflow-wrap:anywhere}.pilot #pilotNote:not(:empty){background:#f6efd8;padding:12px;border-radius:6px}.pilot .guide-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr))}</style>
 </head>
 <body>
 <a class="skip-link" href="#guideView">跳到內容</a>
@@ -813,12 +813,109 @@ if(v('ok')>v('when').slice(0,10))return '<p role="alert">定稿日晚於告別�
 let paper=v('format')==='紙本',finish=advance(v('ok'),+v('make')),due=advance(finish,paper?+v('ship'):0);
 return '<div class="guide-summary">預估製作完成 '+finish+(paper?'，送達或自取 '+due+'（'+escape(v('qty'))+' 份）':'，電子交付')+'<p>'+(due>=v('when').slice(0,10)?'交期已達或超過告別日，請先確認能否提前交件。':'請再確認送達時間，預留通知親友的時間。')+'</p></div><article class="rules-card" style="text-align:center"><h3>敬告親友</h3><p>謹訂於 '+escape(v('when').replace('T',' '))+'<br>假 '+escape(v('venue'))+'<br>為 '+escape(v('who'))+' 舉行告別儀式。</p><p>家屬 敬啟</p></article>'
 }
-  const override = {lookup,order,reviews,
+  
+// Pilot model: deterministic fixtures, no real leads or payments.
+const sectors=['禮儀公司','私人納骨塔','花店','訃聞印刷','紙紮用品','追思攝影','禮車服務','宗教禮儀服務','遺物整理'];
+const seats=[5,3,5,2,3,2,2,3,2], tiers=[['免費',0,3],['基礎',499,10],['專業',990,30],['旗艦',2990,100]];
+const pilotAreas=['嘉義市','嘉義縣','雲林縣','臺南市',...regions.map(r=>r[0]).filter(x=>!['嘉義市','嘉義縣','雲林縣','臺南市'].includes(x))];
+const fixtures=Array.from({length:200},(_,i)=>{
+ const area=pilotAreas[i<120?i%4:4+(i-120)%18], cat=i<120?Math.floor(i/4)%9:(Math.floor((i-120)/18)+i*2)%9;
+ const base=[38000,50000,1200,900,2500,6000,3500,5000,8000][cat];
+ return {id:i,area,cat,price:base+((i*13)%10)*base/10,title:'示範店 '+String(i+1).padStart(3,'0'),age:(i*17)%120}
+});
+function allocation(rows){
+ const counts=new Map();
+ return rows.map(r=>{let k=r.area+'_'+r.cat,rank=(counts.get(k)||0)+1;counts.set(k,rank);return {...r,rank,wait:Math.max(0,rank-seats[r.cat])}})
+}
+const shops=allocation(fixtures);
+function searchPilot(area,cat,cap,all=false,rows=shops){
+ return rows.filter(x=>!x.wait&&x.cat===cat&&(all||x.area===area)&&(cap==null||x.price<=cap)).sort((a,b)=>Number(b.area===area)-Number(a.area===area)||a.price-b.price||a.id-b.id)
+}
+const liveAd=(r,days)=>!r.wait&&r.age+days<90;
+const canList=(n,t)=>n<tiers[t][2];
+const canInvite=n=>n<5;
+const pilotDefault=()=>({cat:0,area:'嘉義縣',cap:null,all:false,tab:0,tier:0,day:0,group:1,slots:[],pins:[],applied:null});
+let pilot=pilotDefault(), pilotNote='';
+function mine(p){
+ if(!p.applied)return [];
+ const {area,cat}=p.applied;
+ return p.slots.slice(0,tiers[p.tier][2]).map((r,i)=>({...r,cat,area,id:200+i,age:0,wait:p.applied.wait,title:'我的預覽 · '+r.title,price:Number(r.price)}))
+}
+function displayPilot(){
+ const p=pilot,cat=p.cat,area=p.area;
+ const pool=shops.concat(mine(p)), local=shops.filter(x=>x.area===area&&x.cat===cat);
+ const match=searchPilot(area,cat,p.cap,p.all,pool), chosen=pool.filter(x=>p.pins.includes(x.id));
+ const other=searchPilot(area,cat,p.cap,true,pool).filter(x=>x.area!==area);
+ const home=searchPilot(area,cat,null,false,pool);
+ const more=!p.all&&match.length<2&&other.length;
+ const promos=match.filter(x=>liveAd(x,p.day)),ad=promos.length?promos[p.day%promos.length]:null;
+ const a=p.applied,limit=tiers[p.tier][2];
+ const btn=(op,t,i='',disabled=false)=>`<button type="button" class="secondary" data-pilot="${op}" data-i="${i}" ${disabled?'disabled':''}>${t}</button>`;
+ const tabs=['家屬找服務','業者試刊','家庭共享'];
+ const card=x=>`<article class="rules-card"><small>${x.area} · ${sectors[x.cat]}</small><h3>${escape(x.title)}</h3><strong>${money(x.price)}</strong><p>${escape(x.includes||'示意基本項目')}<br>另計　${escape(x.excludes||'依規格另行確認')}</p>${btn('pin',p.pins.includes(x.id)?'移出比較':'加入比較',x.id)}</article>`;
+ return `<section class="pilot"><h2>安心試用場</h2><p>這是單機模擬。200 家虛構店家與示意價格僅供操作，不代表市場行情。無公開刊登、扣款或實際邀請，重新整理會重設試用資料。</p>
+ <div class="tabs">${tabs.map((t,i)=>`<button type="button" data-pilot="tab" data-i="${i}" aria-pressed="${p.tab===i}">${t}</button>`).join('')}</div>
+ <p role="status" id="pilotNote">${escape(pilotNote)}</p>
+ ${p.tab!==2?`<div class="guide-grid"><label>服務地區<select id="pArea">${pilotAreas.map(c=>option(c,area)).join('')}</select></label><label>服務類型<select id="pCat">${sectors.map(c=>option(c,sectors[cat])).join('')}</select></label></div>`:''}
+ ${p.tab===0?`<form class="guide-form" data-form="pBudget"><label>預算上限（元）<input type="number" min="0" step="1" name="cap" value="${p.cap??''}" placeholder="不限金額"></label><button>篩選</button>${btn('all',p.all?'只看本縣市':'擴大至全台')}${btn('unlimit','不限預算')}</form>
+ ${chosen.length?`<h3>已選 ${chosen.length}／3 家</h3><div class="guide-grid">${chosen.map(card).join('')}</div><p>比較時請核對服務範圍、規費和追加條件。</p>`:''}
+ ${ad?`<div class="promo"><b>模擬廣告</b>　${escape(ad.title)} · ${ad.area} · ${money(ad.price)}<br><small>試用曝光，不影響下方排序</small></div>`:''}
+ <h3>符合 ${match.length} 筆</h3>
+ ${more?`<div class="guide-summary">其他縣市另有 ${other.length} 筆符合條件，請先詢問跨區服務、里程及加價。<p>${btn('all','查看跨區選項')}</p></div>`:''}
+ ${!match.length&&p.cap!=null&&home.length?`<p>本地最低示例為 ${money(home[0].price)}，超出 ${money(home[0].price-p.cap)}。可保留原預算查詢實際名錄。</p>`:''}<p>${match.length?'本縣市優先，再依金額由低到高。跨區服務請另行確認。':'目前示範資料無符合項目。可擴大範圍或放寬預算，查詢實際業者請用下方名錄。'}</p>
+ <div class="guide-grid">${match.map(card).join('')}</div><p>${linkButton('lookup','查全台實際名錄')}</p>`:p.tab===1?`
+ <div class="guide-summary"><strong>${area} · ${sectors[cat]}</strong><p>免費名額 ${seats[cat]} 家　剩餘 ${Math.max(0,seats[cat]-local.length-Number(a?.area===area&&a.cat===cat))} 家　候補 ${Math.max(0,local.length+Number(a?.area===area&&a.cat===cat)-seats[cat])} 家</p>
+ ${a?`<p>已申請　${a.area} · ${sectors[a.cat]}　${a.wait?'候補第 '+a.wait+' 位，未展示':p.day>=90?'廣告已到期，保留一般刊登':'廣告剩餘 '+(90-p.day)+' 天'}</p>${btn('cancel','撤回本次模擬申請')}`:btn('apply',local.length>=seats[cat]?'加入模擬候補':'模擬申請免費名額')}</div>
+ <label>試用進度<select id="pDay">${[0,30,89,90,91].map(n=>option(n+' 天',p.day+' 天')).join('')}</select></label>
+ <p>第 90 天停止額外曝光，不自動扣款。候補期間不開始計時。</p>
+ <label>刊登額度試算<select id="pTier">${tiers.map(([name,c,n],i)=>`<option value="${i}" ${p.tier===i?'selected':''}>${name} · 月費 ${c} 元 · ${n} 筆</option>`).join('')}</select></label>
+ <h3>刊登預覽　${Math.min(p.slots.length,limit)}／${limit} 筆</h3><progress max="${limit}" value="${Math.min(p.slots.length,limit)}"></progress>
+ <p>試刊使用已儲存方案的副本。修改後可移除再加入。調低額度只會暫停超額項目，原稿不會刪除。</p>
+ ${p.slots.map((r,i)=>`<div class="costline"><span>${escape(r.title)} · ${money(Number(r.price))} · ${i>=limit?'暫停':!a||a.wait?'未展示':'試刊中'}</span>${btn('remove','移除',i)}</div>`).join('')}
+ ${p.slots.length>=limit?`<p class="guide-summary">目前額度已滿。可以免費替換，或保留草稿日後再刊登。切換付費試算不會跳過候補。</p>`:''}<h3>可用草稿</h3><p>請使用同一家業者、同縣市的方案。可先加入示例探索額度。</p>
+ <div class="guide-actions">${btn('sample','加入示例方案')}${linkButton('vendor','建立或編輯草稿')}</div>
+ ${state.offers.map((r,i)=>`<div class="costline"><span>${escape(r.county+' · '+r.title)}</span>${btn('add','加入試刊',i)}</div>`).join('')}`:`
+ <h3>一戶最多 5 人，免費使用</h3><p>目前 ${p.group}／5 人，包含管理員。此處只模擬名額，沒有連結任何帳號。</p>
+ <div class="guide-actions">${btn('invite','模擬加入一位家人')}${btn('leave','移除一位',0,p.group===1)}</div>
+ <p>分攤人數可超過帳號名額，其他人不會取得帳號或資料權限。</p><form data-form="split" class="guide-form"><label>分攤人數（1 至 30）<input name="people" type="number" min="1" max="30" step="1" required value="${p.group}"></label><label>共同支出（元）<input name="amount" type="number" min="0" max="1000000000" step="1" required></label><button>試算平均分攤</button></form><p id="splitResult" role="status"></p>`}</section>`
+}
+function pilotAction(op,i){
+ const p=pilot;pilotNote='';
+ if(op==='tab')p.tab=i;
+ if(op==='all')p.all=!p.all;
+ if(op==='unlimit')p.cap=null;
+ if(op==='invite'){if(canInvite(p.group))p.group++;else pilotNote='已達 5 人上限。'}
+ if(op==='leave')p.group=Math.max(1,p.group-1);
+ if(op==='apply'&&!p.applied){
+   const n=shops.filter(x=>x.area===p.area&&x.cat===p.cat).length;
+   if(p.slots.some(x=>x.county!==p.area||x.cat!==p.cat))pilotNote='請先移除其他區域或類型的試刊副本。';
+   else {p.applied={area:p.area,cat:p.cat,wait:Math.max(0,n+1-seats[p.cat])};p.day=0}
+ }
+ if(op==='cancel'){p.applied=null;p.pins=[];p.day=0}
+ if(op==='pin'){
+   if(p.pins.includes(i))p.pins=p.pins.filter(x=>x!==i);
+   else if(p.pins.length>=3)pilotNote='最多同時比較 3 筆，請先移出一筆。';
+   else p.pins.push(i);
+ }
+ if(op==='remove'){p.slots.splice(i,1);p.pins=[]}
+ if(op==='add'||op==='sample'){
+   const a=p.applied||p, j=(p.serial||0)+1;
+   const row=op==='sample'?{title:'範例 '+j,county:a.area,price:String(shops.find(r=>r.cat===a.cat).price+j*100)}:state.offers[i];
+   if(!canList(p.slots.length,p.tier))pilotNote='已達刊登上限，請先移除一筆或切換試算方案。';
+   else if(!row||row.county!==a.area||p.slots.some(x=>x.county!==a.area||x.cat!==a.cat))pilotNote='請選擇同縣市、同類型的方案。';
+   else if(p.slots.some(x=>x.title===row.title||x.permit&&row.permit&&x.permit!==row.permit))pilotNote='請勿重複刊登同名方案或混用其他業者許可。';
+   else {p.slots.push({...row,cat:a.cat});p.serial=j;pilotNote='已加入試刊副本。'}
+ }
+ render();
+ if(pilotNote)panel.querySelector('#pilotNote')?.scrollIntoView?.({block:'nearest'});
+}
+
+const override = {pilot:displayPilot,lookup,order,reviews,
     home: () => `<div class="welcome"><small>台灣身後事指南</small><h2>一步一步，慢慢來</h2><p>先了解流程和費用，依照家人的心願，決定哪些需要、哪些可以省下。</p>
 <div class="guide-actions"><button data-page="steps">家人剛過世</button><button data-page="plan">我想先安排</button></div></div>
 <div class="shelves">${[
 ['了解禮儀與花費',[['rites','看懂每一項禮儀','習俗的含義、替代方式與參考費用'],['plan','試算我的預算','勾選需要的服務，逐項調整金額'],['rates','查各縣市公立規費','確認設籍條件、計費單位與公告來源'],['rules','簽約前先確認','核對服務範圍、加購與自付項目'],['tax','遺產稅與傳承','了解申報流程與扣除額'],['order','製作訃聞草稿','預覽文字，估算印製與配送工作日']]],
-['尋找設施與服務',[['lookup','全台殯葬查詢','查找殯儀館、火化場、環保葬與業者'],['towers','塔位與園區','查看公開餘位、規費與園區導覽連結'],['services','嘉義禮儀服務比較','比對公開方案包含哪些服務'],['reviews','記錄服務經驗','評價草稿只留在這台裝置'],['vendor','業者加入','建立服務項目與費用草稿']]]].map(([title,rows])=>`<div><h3>${title}</h3><div class="shelf">${rows.map(([k,t,d])=>`<button data-page="${k}"><strong>${t}</strong><span>${d}</span></button>`).join('')}</div></div>`).join('')}</div>`,
+['尋找設施與服務',[['pilot','免費刊登與家庭共享試用','比較示範方案、測試 3 筆額度與 5 人分攤'],['lookup','全台殯葬查詢','查找殯儀館、火化場、環保葬與業者'],['towers','塔位與園區','查看公開餘位、規費與園區導覽連結'],['services','嘉義禮儀服務比較','比對公開方案包含哪些服務'],['reviews','記錄服務經驗','評價草稿只留在這台裝置'],['vendor','業者加入','建立服務項目與費用草稿']]]].map(([title,rows])=>`<div><h3>${title}</h3><div class="shelf">${rows.map(([k,t,d])=>`<button data-page="${k}"><strong>${t}</strong><span>${d}</span></button>`).join('')}</div></div>`).join('')}</div>`,
     towers: () => `<h2>塔位與園區</h2>
       <p>先選縣市，再依設施名稱或櫃位類別查詢。公開的未使用數量仍受戶籍、專區與現場申辦資格限制。</p>
       <div class="guide-grid">
@@ -840,7 +937,7 @@ return '<div class="guide-summary">預估製作完成 '+finish+(paper?'，送達
     services: servicesPage,
     vendor: () => {
       const draft=state.offers[editVendor??0] || {};
-      return `<h2>業者加入</h2>${listDrafts(true)}
+      return `<h2>業者加入</h2><button data-page="pilot" data-start="1">試用免費刊登與候補</button>${listDrafts(true)}
        <p>先建立一份可比較的服務明細。清楚列出價格、內容和加價條件，家屬較容易判斷方案是否符合需求。</p>
        <p class="vendor-preview">這是刊登草稿工具。資料保存在此瀏覽器，供預覽與下載。正式刊登需審核許可與明細。</p>
        <form data-form="vendor"><div class="guide-grid">
@@ -1043,6 +1140,8 @@ return '<div class="guide-summary">預估製作完成 '+finish+(paper?'，送達
     const button = event.target.closest('button');
     if (!button) return;
     const d = button.dataset;
+    if(d.pilot){pilotAction(d.pilot,Number(d.i));return}
+    if(d.page==='pilot'){pilot.tab=Number(d.start||0);pilotNote=''}
     if(d.find){if(active==='towers'){towerKeyword=d.find;district='';towerType='全部';onlyCount=false}else{term=d.find;kind='全部設施';scope='全台'}render()}
     if(d.rate){editReview=state.opinions.findIndex(r=>r.company===d.rate);subject=editReview<0?d.rate:'';changePage('reviews');subject=''}
     if(d.action==='openDraft'||d.action==='newDraft'){
@@ -1064,7 +1163,7 @@ return '<div class="guide-summary">預估製作完成 '+finish+(paper?'，送達
     if(d.action==='big'){large=!large;document.documentElement?.classList.toggle('large',large);button.setAttribute?.('aria-pressed',large)}
     if(d.action==='wipe'&&globalThis.confirm?.('永久清除本機的安排、報價、清單、業者方案與評價？請先下載需要的資料。')){
       state={items:{},added:[],publicFees:[],checks:{},notes:{},level:'',opinions:[],offers:[]};
-      editVendor=editReview=null;pendingOnly=false;quotes.forEach(row=>row.fill(''));term=towerKeyword=keyword=subject='';scope='全台';kind='全部設施';take=12;
+      pilot=pilotDefault();pilotNote='';editVendor=editReview=null;pendingOnly=false;quotes.forEach(row=>row.fill(''));term=towerKeyword=keyword=subject='';scope='全台';kind='全部設施';take=12;
       try{localStorage.removeItem(key);memory=false}catch{memory=true}
       changePage('home');panel.querySelector('#msg').textContent=memory?'無法確認清除結果，請從瀏覽器設定清除本站資料。':'已清除本機儲存的資料。'
     }
@@ -1090,7 +1189,7 @@ return '<div class="guide-summary">預估製作完成 '+finish+(paper?'，送達
   });
   panel.addEventListener('input', e=>{
     const t=e.target;
-    if(t.id==='term'){term=t.value;take=12;searchAll()}
+    if(active==='pilot'&&['amount','people'].includes(t.name))panel.querySelector('#splitResult').textContent='';if(t.id==='term'){term=t.value;take=12;searchAll()}
     if(active==='order')panel.querySelector('#proof').innerHTML='';
     quoteInput(t); if (t.id==='towerKeyword') { towerKeyword=t.value; renderTowers(); }
     if (t.id==='riteSearch') { keyword=t.value; renderRites(); }
@@ -1109,6 +1208,14 @@ return '<div class="guide-summary">預估製作完成 '+finish+(paper?'，送達
   });
   panel.addEventListener('change', e=>{
     const t=e.target;
+    if(['pArea','pCat','pDay','pTier'].includes(t.id)){
+      pilotNote='';
+      if(t.id==='pArea')pilot.area=t.value;
+      if(t.id==='pCat'){pilot.cat=sectors.indexOf(t.value);pilot.pins=[];pilot.cap=null}
+      if(t.id==='pDay')pilot.day=parseInt(t.value);
+      if(t.id==='pTier'){pilot.tier=Number(t.value);pilot.pins=[]}
+      render();return
+    }
     if(t.id==='paper'){let paper=t.value==='紙本';for(let id of ['shipping','paperQty']){let l=panel.querySelector('#'+id);l.hidden=!paper;l.querySelector('input').disabled=!paper}panel.querySelector('#days').value=paper?'3':'';panel.querySelector('#proof').innerHTML=''}
     if(t.id==='feeScope')panel.querySelector('#feeOutput').innerHTML=feeDisplay(t.value);
     if(t.id==='where'||t.id==='kind'){if(t.id==='where')scope=t.value;else kind=t.value;take=12;searchAll()}
@@ -1135,6 +1242,11 @@ return '<div class="guide-summary">預估製作完成 '+finish+(paper?'，送達
     e.preventDefault();
     const f=new FormData(e.target);
     const value=k=>String(f.get(k)??'').trim();
+    if(e.target.dataset.form==='pBudget'){pilot.cap=parseAmount(value('cap'));pilotNote='';render();return}
+    if(e.target.dataset.form==='split'){
+      const n=parseAmount(value('amount')),num=Number(value('people'))||pilot.group,q=Math.floor(n/num),r=n%num;
+      panel.querySelector('#splitResult').textContent=(r?r+' 人各 '+money(q+1)+'，':'')+(num-r)+' 人各 '+money(q);return
+    }
     if(e.target.dataset.form==='proof'){panel.querySelector('#proof').innerHTML=proof(value);return}
     if(e.target.dataset.form==='feedback'){if(!value('company'))return;const rec=Object.fromEntries(['company','feedback','r0','r1','r2','r3'].map(k=>[k,value(k)]));if(editReview===-1||!state.opinions.length){state.opinions.unshift(rec);editReview=0}else state.opinions[editReview??0]=rec;save();render();panel.querySelector('#reviewStatus').textContent=memory?'無法永久儲存，請自行保留。':'已存入本機，未公開。';return}
     if (e.target.dataset.form==='vendor') {
