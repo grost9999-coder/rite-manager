@@ -4,8 +4,35 @@ const vm=require('node:vm');
 const html=fs.readFileSync(process.argv[2] || __dirname+'/index.html','utf8');
 assert(html.includes('民眾免費查詢')&&html.includes('免費登入並詢問業者'),'consumer free-value and sign-in CTA');
 assert(html.includes('業者免費註冊／刊登')&&html.includes('平台收款尚未開通'),'merchant acquisition and honest payment status');
+assert(html.includes('未來訂閱金流方向依指定採 App Store')&&html.includes('尚未設定，目前尚不能收款'),'App Store direction disclosed without claiming setup');
 assert(html.includes('通知我訂閱方案與價格')&&html.includes('不扣款、不自動升級'),'subscription interest disclosure');
-const script=html.match(/<script>([\s\S]*?)<\/script>/)[1];
+const ecoData=JSON.parse(fs.readFileSync(__dirname+'/eco-burial-sites.json','utf8'));
+const inlineEco=html.match(/<script id="ecoDirectoryData" type="application\/json">([\s\S]*?)<\/script>/);
+assert(inlineEco,'embedded eco-burial data exists');
+assert.deepEqual(JSON.parse(inlineEco[1]),ecoData,'embedded directory matches source JSON');
+assert.equal(ecoData.facilities.filter(x=>x.method==='tree').length,72);
+assert.equal(ecoData.facilities.filter(x=>x.method==='plant').length,3);
+assert.equal(ecoData.seaServices.length,13);
+assert(ecoData.facilities.every(x=>x.county&&x.name&&x.address&&x.phone&&x.sourceUrl&&x.sourceDate&&x.lastVerified==='2026-12-16'));
+const ecoElements={
+ ecoDirectoryData:{textContent:JSON.stringify(ecoData)},
+ ecoCounty:{innerHTML:'',value:'all',dataset:{},listeners:{},addEventListener(k,f){this.listeners[k]=f}},
+ ecoMethod:{innerHTML:'',value:'all',dataset:{},listeners:{},addEventListener(k,f){this.listeners[k]=f}},
+ ecoKeyword:{value:'',dataset:{},listeners:{},addEventListener(k,f){this.listeners[k]=f}},
+ ecoResults:{innerHTML:''},ecoCount:{textContent:''}
+};
+const ecoContext=vm.createContext({document:{readyState:'complete',getElementById:id=>ecoElements[id]||null}});
+new vm.Script(fs.readFileSync(__dirname+'/eco-burial.js','utf8')).runInContext(ecoContext);
+const ecoCards=()=> (ecoElements.ecoResults.innerHTML.match(/data-eco-id=/g)||[]).length;
+assert.equal(ecoCards(),88,'all records include 75 sites and 13 sea-service areas');
+ecoElements.ecoMethod.value='tree';ecoElements.ecoMethod.listeners.change();assert.equal(ecoCards(),72);
+ecoElements.ecoMethod.value='plant';ecoElements.ecoMethod.listeners.change();assert.equal(ecoCards(),3);
+ecoElements.ecoMethod.value='sea';ecoElements.ecoMethod.listeners.change();assert.equal(ecoCards(),13);
+ecoElements.ecoMethod.value='all';ecoElements.ecoCounty.value='新北市';ecoElements.ecoCounty.listeners.change();assert.equal(ecoCards(),4);
+ecoElements.ecoCounty.value='all';ecoElements.ecoMethod.value='flower';ecoElements.ecoMethod.listeners.change();assert.equal(ecoCards(),0);assert(ecoElements.ecoResults.innerHTML.includes('未逐園區標示'));
+const appScript=[...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].map(m=>m[1]).find(s=>s.includes('const pages = {'));
+assert(appScript,'main SPA script block exists');
+const script=appScript;
 const app=new vm.Script(script);
 const data=new Map();
 const downloads=[];
