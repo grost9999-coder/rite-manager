@@ -115,7 +115,21 @@ section details summary{padding:12px;color:var(--forest);font-size:18px;cursor:p
 .large body,.large main :is(button,p,small,span,label,input,select,textarea,td,th,summary){font-size:20px;line-height:1.65}.large .welcome button{flex-basis:100%}.large .guide-grid>*{min-width:0}
 @media print{.tools,.masthead,.site-foot,.guide-nav,.privacy,button,.menu,.skip-link{display:none!important}main{width:100%}.guide-body{padding:0;border:0}.guide-grid,.park-tables{display:block}article,li,.guide-item{break-inside:avoid}.guide-body *{color:black!important}}
 .guide-body .pilot{margin:0}.tabs{display:flex;gap:6px;margin:16px 0}.tabs button{flex:1;padding:10px 3px;background:#eff2fa;color:#303d69;border:0}.tabs button[aria-pressed=true]{background:#303d69;color:white}.pilot .guide-form{margin:14px 0}.pilot .guide-form label{flex:1 1 160px}.promo{padding:14px;background:#eeeaf6;border-radius:12px;margin:18px 0}.pilot progress{width:100%;accent-color:#40588b}.pilot .costline{align-items:center;overflow-wrap:anywhere}.pilot button:disabled{opacity:.52}.pilot .rules-card{overflow-wrap:anywhere}.pilot #pilotNote:not(:empty){background:#f6efd8;padding:12px;border-radius:6px}.pilot .guide-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr))}.asof{display:inline-block;color:#42537e;font-size:14px;background:#eef1f8;padding:3px 8px;border-radius:5px;margin:4px 0 4px 5px}.park-card .rules-card{margin-block:10px;padding:10px}.guide-body .rules-card{overflow-wrap:anywhere}</style>
-</head>
+<style>
+.pkgCards button{background:#f7f9ff;color:#283860;border:1px solid #ccd4e4;padding:16px;display:grid;gap:7px;text-align:left;line-height:1.5}
+.pkgCards strong{font-size:1.1em}.pkgCards span{color:#465472}.pkgCards b{font-size:.94em;color:#315779}
+#packageDialog{margin:auto;border:0;border-radius:18px;width:min(94vw,570px);padding:0;color:#202b46;background:white;max-height:90vh;max-height:90dvh;overflow:auto}
+#packageDialog[open]{display:flex;flex-direction:column;position:fixed;inset:0;z-index:9999}
+#packageDialog:not([open]){display:none}#packageDialog::backdrop{background:#101b39a8}
+#packageDialog header,#packageDialog footer{position:static;background:#f6f8fd;color:#27375b;padding:12px 16px;display:grid;gap:8px;flex:none}
+#packageDialog button{min-height:42px;padding:8px 10px;font-size:1rem}
+.pkgTabs{display:flex;gap:6px}.pkgTabs button{flex:1}.pkgTabs button[aria-pressed=false]{background:white;color:#35476d;border-color:#c3cde0}
+.pkgScroll{overflow:auto;overscroll-behavior:contain;padding:0 18px;min-height:0;line-height:1.55}
+.specRow{border-top:1px solid #dce2ef;padding:12px 0}.specRow p{margin:5px 0}.specRow summary{font-size:.93em;color:#385c84;cursor:pointer}
+.specLine{display:flex;align-items:center;justify-content:space-between;gap:10px}.specRow .specLine{padding:5px 8px;align-items:start}.specLine b{white-space:nowrap}.specLine span{flex:1}.specLine[data-current=true]{background:#e9effa;border-radius:6px}
+.guide-item label:has([data-spec]){flex:1 1 100%}
+@media(max-height:540px){#packageDialog[open]{display:block}.pkgScroll{overflow:visible}}
+</style></head>
 <body>
 <a class="skip-link" href="#guideView">跳到內容</a>
 <header class="masthead"><div class="mast-inner">
@@ -174,11 +188,24 @@ const rites = [
   ['media','追思影片／攝影','紀念選項','以照片、聲音或影片保存共同回憶。','可自製或不錄製。詢問交付形式、授權與隱私。'],
   ['music','音樂／樂師','紀念選項','以本人喜歡的音樂陪伴追思，也可用靜默。','確認曲目、場地設備、演出與錄影授權。','5,000（表列告別式樂隊，補償參考）']
 ];
-const levels = [
-  ['初階','以基本安排與小型家人告別為主。',['transport','care','coffin','disposition','family']],
-  ['中階','增加親友追思及紀念方式。',['transport','care','coffin','disposition','family','public','portrait','notice']],
-  ['高階','在親友追思外安排布置、影音或音樂。',['transport','care','coffin','disposition','family','public','portrait','notice','flowers','media','music']]
+const examples = [
+ ['portrait','8 吋相框 1 個','12 吋相框 1 個','16 吋相框 1 個，另加迎賓照 1 張','若已有喜歡的相片和相框，可以詢問自備能否扣款。'],
+ ['flowers','桌花 1 盆','桌花 1 盆、落地花架 2 座','桌花 2 盆、落地花架 4 座、主背板 1 面','同樣寫「花藝布置」，請確認花材、尺寸、盆數及撤場費。'],
+ ['notice','電子訃聞 1 款','電子版 1 款、紙本 30 份','電子版 1 款、紙本 80 份，含信封','按收件戶數估算印量。先問校稿、交期和郵資。'],
+ ['family','家人追思 1 場，約 10 席','家祭 1 場，約 30 席','家祭 1 場，約 60 席','席數指座位。廳租、冷氣、清潔費請另核對。'],
+ ['public',null,'公開告別 1 場，家屬主持','公開告別 1 場，司儀 1 位','家祭和公祭可共用場地，確認計費時段是否重疊。'],
+ ['media',null,'照片輪播 1 組，約 20 張','追思影片 1 支，約 5 分鐘','確認是否含剪輯、修改、投影設備和檔案交付。'],
+ ['music',null,null,'現場樂師 2 位，演奏 1 場','可改用場館播放音樂或靜默追思。'],
+ ['transport','接運 1 趟','接運 1 趟','接運 1 趟','接運需求相同時，先問里程、人力與夜間費用。'],
+ ['care','淨身著裝 1 次','淨身著裝 1 次、簡妝 1 次','淨身著裝 1 次、妝髮整理 1 次','可詢問能否自備衣物，特殊修復需另確認。'],
+ ['coffin','入殮 1 次、基本棺 1 具','入殮 1 次、棺木含內襯 1 具','入殮 1 次、棺木含內襯與花飾 1 具','請看材質、內襯及實物照片，確認符合場館規範。'],
+ ['disposition','火化與安置協調 1 次','火化與安置協調 1 次','火化與安置協調 1 次','此處只列協調服務，火化規費、骨灰罐與塔位分開詢價。']
 ];
+const levels=[
+ ['初階','小型家人告別','桌花 1 盆、8 吋遺照、電子訃聞'],
+ ['中階','親友共同追思','12 吋遺照、紙本訃聞 30 份、照片輪播'],
+ ['高階','較大型紀念儀式','16 吋遺照、紙本訃聞 80 份、追思影片與樂師']
+].map(([name,title,summary],i)=>[name,title,examples.filter(row=>row[i+1]).map(row=>row[0]),summary]);
 const regions = [
  ['基隆市','https://www.klms.klcg.gov.tw','樹葬使用規費免收，其他服務另查。'],
  ['臺北市','https://laws.gov.taipei/Law/LawSearch/LawFileList/FL063909','臺北市環保葬區自 115/07/01 起，本市籍或自指定市立塔樓遷出免收，外地一般 6,000 元。低收、中低收入戶等另有減免。'],
@@ -618,16 +645,16 @@ for(const [county,area,name,phone,address,key,note,rows,query,fee] of directory)
       <label>禮儀類別<select id="riteFilter">${['全部',...new Set(rites.map(r=>r[2]))].map(x=>option(x,ritualFilter)).join('')}</select></label></div>
       <div id="riteResults"></div><p>${url(links.manual,'新北市民眾生命禮儀手冊')}　${url(links.price,'新北地檢署殯葬費項目參考表')}</p>`,
     plan: () => `<h2>自訂禮儀與費用</h2>
-      <p>分級依儀式內容與規模安排。可自由增減。禮儀安排可記下本人的意願。</p>
-      <div class="guide-grid quick-links">${levels.map(([name,desc],i)=>`<article><h3>${name}</h3><p>${desc}</p>
-        <button type="button" data-level="${i}" class="secondary">套用${name}</button></article>`).join('')}</div>
+      <p>同樣是遺照、花藝或訃聞，尺寸和份數也會影響費用。點選任一方案查看示例，不會改動預算。</p>
+      <div class="guide-grid pkgCards">${levels.map(([name,title,ids,summary],i)=>`<button type="button" data-preview="${i}" aria-haspopup="dialog"><strong>${name} · ${title}</strong><span>${summary}</span><b>查看 ${ids.length} 項內容與比較　›</b></button>`).join('')}</div>
+      <dialog id="packageDialog" aria-labelledby="packageTitle"></dialog>
       <p class="guide-muted">目前設定 ${escape(state.level || '自選')}。套用會更新內建禮儀勾選，保留已輸入的價格與自訂項目。</p>
       <div class="guide-grid">
        <label>預算上限（元）<input id="planLimit" type="number" min="0" step="1" value="${escape(state.notes.limit)}"></label>
        <label>希望的告別方式<input data-note="wish" maxlength="180" value="${escape(state.notes.wish)}" placeholder="例如 小型家祭，想播放一首喜歡的歌"></label>
        <label>已有契約／聯絡方式<input data-note="contract" maxlength="180" value="${escape(state.notes.contract)}" placeholder="例如 契約放在家中文件盒"></label>
       </div><div id="guideTotal" class="guide-summary" aria-live="polite"></div>
-      <h3>民間服務費</h3><p>輸入金額會自動勾選。未定價請留白，已確認免費才填 0。已含在既有契約或其他包套的項目，可標記已包含，避免重複計費。</p>
+      <h3 id="planItems" tabindex="-1" style="scroll-margin-top:100px">民間服務費</h3><p class="planLevel">${levels.some(r=>r[0]===state.level)?'已套用'+escape(state.level)+'示例，可更改尺寸和數量。原金額已保留，請重新核價。':''}</p><p>輸入金額會自動勾選。未定價請留白，已確認免費才填 0。已含在既有契約或其他包套的項目，可標記已包含，避免重複計費。</p>
       <div class="guide-items">${rites.map(([id,name,category,meaning,question,range])=>itemRow(id,name,category,range)).join('')}
       ${state.added.map(item=> itemRow(item.id,item.name,'自訂項目','','remove-item')).join('')}</div>
       <form data-form="add" class="guide-form"><label>新增自訂禮儀項目<input name="name" maxlength="70" required></label><button>加入自訂項目</button></form>
@@ -1145,10 +1172,36 @@ const override = {pilot:displayPilot,lookup,order,reviews,
   }
 
   Object.assign(pages,override);
+function showPackage(i,compare=false){
+ const box=panel.querySelector('#packageDialog');
+ const [name,title,ids]=levels[i];
+ const rows=examples.map(([id,...specs])=>{
+  const [,label,,meaning]=rites.find(r=>r[0]===id);
+  const line=j=>`<div class="specLine" data-current="${i===j}"><b>${levels[j][0]}</b><span>${specs[j]||'未列入，可自選'}</span></div>`;
+  if(!compare&&!specs[i])return '';
+  return `<div class="specRow"><strong>${label}</strong>${compare?[0,1,2].map(line).join(''):`<p>${specs[i]}</p>`}<details><summary>用途與詢價提醒</summary><p>${meaning}</p><p>${specs[3]}</p></details></div>`
+ }).join('');
+ const omitted=examples.filter(r=>!r[i+1]).map(r=>rites.find(x=>x[0]===r[0])[1]);
+ box.innerHTML=`<header><div class="specLine"><strong id="packageTitle">${name} · ${title}（${ids.length} 項）</strong><button type="button" class="secondary" data-action="closePackage" autofocus>關閉</button></div>
+ <div class="pkgTabs">${levels.map(([n],j)=>`<button type="button" data-preview="${j}" aria-pressed="${i===j}">${n}</button>`).join('')}</div>
+ <button type="button" class="secondary" data-compare="${i}" aria-pressed="${compare}">${compare?'只看'+name+'內容':'比較三階規格與數量'}</button></header>
+ <div class="pkgScroll" tabindex="0"><p>以下是幫助比價的示例，非業者承諾或固定標準。可依家人意願自由增減。</p>${rows}
+ ${!compare&&omitted.length?`<p>本例未列入　${omitted.join('、')}，需要時可自行勾選。</p>`:''}
+ <p>安靈、做七、壽衣與祭品可依信仰和需要另選。請逐項核對書面報價。</p></div>
+ <footer><small>套用會更新內建勾選與示例規格，保留原金額及自訂項目。更換規格後請重新核價。</small><button type="button" data-level="${i}">套用${name}到我的預算</button></footer>`;
+ box.dataset.index=String(i);box.dataset.compare=String(compare);
+ if(box.open){box.querySelector('.pkgScroll').scrollTop=0;box.querySelector('.pkgTabs [aria-pressed=true]').focus()}
+ if(!box.open){if(typeof box.showModal==='function')box.showModal();else box.setAttribute('open','')}
+}
+function closePackage(){
+ const box=panel.querySelector('#packageDialog');
+ if(box?.open){if(box.close)box.close();else box.removeAttribute('open')}
+}
   function itemRow(id,name,kind,range,remove) {
     const item = state.items[id] || {};
     return `<div class="guide-item"><div><label><input type="checkbox" data-item="${id}"${mark(item.selected)}> ${escape(name)}</label>
       <small>${escape(kind)}${range ? '　公開單項參考 NT$' + escape(range)+historyTag : ''}</small></div>
+      ${(item.selected||item.spec)&&examples.some(r=>r[0]===id)?`<label>規格與數量<input data-spec="${id}" maxlength="100" value="${escape(item.spec)}" placeholder="自行填寫"></label>`:''}
       <label>本案金額<input type="number" min="0" max="1000000000000" step="1" data-amount="${id}" value="${escape(item.amount)}" placeholder="待確認"></label>
       <label>費用狀態<select data-fee-status="${id}">${feeStatuses.map(status=>option(status,item.status || feeStatuses[0])).join('')}</select></label>
       ${remove ? `<button type="button" class="secondary" data-action="${remove}" data-id="${id}">移除</button>` : ''}</div>`;
@@ -1211,7 +1264,7 @@ const override = {pilot:displayPilot,lookup,order,reviews,
     const lines = ['身後事安排與費用清單','個人意願與估價紀錄，供家人討論。',
       '告別方式：'+(state.notes.wish || '待討論'),'既有契約／聯絡：'+(state.notes.contract || '待確認'),
       '預算上限：'+(parseAmount(state.notes.limit) === null ? '未填' : money(Number(state.notes.limit))),'',
-      ...catalog.filter(r=>state.items[r.id]?.selected).map(r=>r.name+'　'+((state.items[r.id].status && state.items[r.id].status!==feeStatuses[0]) ? state.items[r.id].status : formatAmount(state.items[r.id].amount))),
+      ...catalog.filter(r=>state.items[r.id]?.selected).map(r=>r.name+(state.items[r.id].spec?'（'+state.items[r.id].spec+'）':'')+'　'+((state.items[r.id].status && state.items[r.id].status!==feeStatuses[0]) ? state.items[r.id].status : formatAmount(state.items[r.id].amount))),
       ...state.publicFees.map(f=>f.county+' '+f.facility+' '+f.type+'　'+formatAmount(f.amount)+'　'+f.note),
       '', '已確認合計：'+money(s.total)+'，另有 '+s.unknown+' 項待確認。'];
     const download = document.createElement('a');
@@ -1265,11 +1318,20 @@ const override = {pilot:displayPilot,lookup,order,reviews,
     if(d.action==='localfees'){county=towerCounty;changePage('rates')}
     if(d.action==='localparks'){towerCounty=county;district=towerKeyword='';onlyCount=false;towerType='全部';changePage('towers')}
     if (d.page) changePage(d.page);
+    if(d.action==='closePackage'){closePackage();return}
+    if(d.preview!=null){showPackage(+d.preview,panel.querySelector('#packageDialog').open&&panel.querySelector('#packageDialog').dataset.compare==='true');return}
+    if(d.compare!=null){showPackage(+d.compare,panel.querySelector('#packageDialog').dataset.compare!=='true');return}
     if (d.level != null) {
+      closePackage();
       const [name,,selected] = levels[Number(d.level)];
-      for (const [id] of rites) state.items[id] = {...state.items[id],selected:selected.includes(id)};
-      state.level = name;
-      save(); render();
+      for(const [id] of rites){
+        const spec=examples.find(r=>r[0]===id)?.[Number(d.level)+1]||'';
+        state.items[id]={...state.items[id],selected:selected.includes(id),spec};
+      }
+      state.level=name;
+      save();render();
+      const heading=panel.querySelector('#planItems');
+      heading.focus();heading.scrollIntoView({block:'start'});return;
     }
     if (d.action==='remove-public') { state.publicFees=state.publicFees.filter(x=>x.id!==d.id); save(); render(); }
     if (d.action==='remove-item') {
@@ -1290,11 +1352,12 @@ const override = {pilot:displayPilot,lookup,order,reviews,
     if (t.id==='riteSearch') { keyword=t.value; renderRites(); }
     if (t.dataset.note) { state.notes[t.dataset.note]=t.value; save(); }
     if (t.id==='planLimit') { state.notes.limit=t.value; save(); refreshTotals(); }
+    if(t.dataset.spec){state.items[t.dataset.spec].spec=t.value;save();return}
     if (t.dataset.amount) {
       const id=t.dataset.amount;
       state.items[id]={...state.items[id],amount:t.value};
       if(parseAmount(t.value)!==null&&!state.items[id].selected){
-        state.items[id].selected=true;state.level='自選';
+        state.items[id].selected=true;state.level='自選';panel.querySelector('.planLevel').textContent='';
         panel.querySelector('[data-item="'+id+'"]').checked=true;
         panel.querySelector('.guide-muted').textContent='目前設定 自選。已勾選輸入金額的項目。';
       }
@@ -1329,7 +1392,7 @@ const override = {pilot:displayPilot,lookup,order,reviews,
     if (t.dataset.step) { state.checks[t.dataset.step]=t.checked; save(); if(pendingOnly)render();else refreshProgress(); }
     if (t.dataset.item) {
       const id=t.dataset.item;
-      state.items[id]={...state.items[id],selected:t.checked}; state.level='自選'; save(); refreshTotals();
+      state.items[id]={...state.items[id],selected:t.checked}; state.level='自選';panel.querySelector('.planLevel').textContent=''; save(); refreshTotals();
       panel.querySelector('.guide-muted').textContent='目前設定 自選。套用會更新內建禮儀勾選，保留已輸入的價格與自訂項目。';
     }
     if (t.closest('form[data-form="tax"]')) panel.querySelector('#taxResult').innerHTML='';
