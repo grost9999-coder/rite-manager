@@ -29,6 +29,7 @@ ecoElements.ecoMethod.value='tree';ecoElements.ecoMethod.listeners.change();asse
 ecoElements.ecoMethod.value='plant';ecoElements.ecoMethod.listeners.change();assert.equal(ecoCards(),3);
 ecoElements.ecoMethod.value='sea';ecoElements.ecoMethod.listeners.change();assert.equal(ecoCards(),13);
 ecoElements.ecoMethod.value='all';ecoElements.ecoCounty.value='新北市';ecoElements.ecoCounty.listeners.change();assert.equal(ecoCards(),4);
+ecoElements.ecoCounty.value='all';ecoElements.ecoKeyword.value='富德';ecoElements.ecoKeyword.listeners.input();assert.equal(ecoCards(),1,'keyword filter finds matching facility');ecoElements.ecoKeyword.value='';
 ecoElements.ecoCounty.value='all';ecoElements.ecoMethod.value='flower';ecoElements.ecoMethod.listeners.change();assert.equal(ecoCards(),0);assert(ecoElements.ecoResults.innerHTML.includes('未逐園區標示'));
 const appScript=[...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].map(m=>m[1]).find(s=>s.includes('const pages = {'));
 assert(appScript,'main SPA script block exists');
