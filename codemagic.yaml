@@ -8,7 +8,7 @@ workflows:
         provisioning_profiles:
           - YuanmanLifeRite_AppStore
         certificates:
-          - 你的憑證參考名稱
+          - clearpocket_distribution 
       vars:
         BUNDLE_ID: "com.hanpenhuang.yuanmanrite"
       node: latest
