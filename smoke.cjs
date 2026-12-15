@@ -25,12 +25,25 @@ const ecoContext=vm.createContext({document:{readyState:'complete',getElementByI
 new vm.Script(fs.readFileSync(__dirname+'/eco-burial.js','utf8')).runInContext(ecoContext);
 const ecoCards=()=> (ecoElements.ecoResults.innerHTML.match(/data-eco-id=/g)||[]).length;
 assert.equal(ecoCards(),88,'all records include 75 sites and 13 sea-service areas');
-ecoElements.ecoMethod.value='tree';ecoElements.ecoMethod.listeners.change();assert.equal(ecoCards(),72);
+ecoElements.ecoMethod.value='tree';ecoElements.ecoMethod.listeners.change();assert.equal(ecoCards(),71);
 ecoElements.ecoMethod.value='plant';ecoElements.ecoMethod.listeners.change();assert.equal(ecoCards(),3);
 ecoElements.ecoMethod.value='sea';ecoElements.ecoMethod.listeners.change();assert.equal(ecoCards(),13);
 ecoElements.ecoMethod.value='all';ecoElements.ecoCounty.value='新北市';ecoElements.ecoCounty.listeners.change();assert.equal(ecoCards(),4);
 ecoElements.ecoCounty.value='all';ecoElements.ecoKeyword.value='富德';ecoElements.ecoKeyword.listeners.input();assert.equal(ecoCards(),1,'keyword filter finds matching facility');ecoElements.ecoKeyword.value='';
-ecoElements.ecoCounty.value='all';ecoElements.ecoMethod.value='flower';ecoElements.ecoMethod.listeners.change();assert.equal(ecoCards(),0);assert(ecoElements.ecoResults.innerHTML.includes('未逐園區標示'));
+ecoElements.ecoCounty.value='all';ecoElements.ecoMethod.value='flower';ecoElements.ecoMethod.listeners.change();assert(ecoElements.ecoResults.innerHTML.includes('中埔鄉'));
+const checkEco=(c,m,q='')=>{
+ ecoElements.ecoCounty.value=c;ecoElements.ecoMethod.value=m;ecoElements.ecoKeyword.value=q;
+ ecoElements.ecoMethod.listeners.change();return ecoElements.ecoResults.innerHTML
+};
+assert(checkEco('嘉義縣','flower').includes('柚仔宅'));
+assert(checkEco('嘉義市','tree').includes('璞真園'));
+assert(checkEco('嘉義市','sea').includes('尚未查到'));
+assert(checkEco('all','scatter').includes('金城公墓'));
+assert(checkEco('all','all','水葬').includes('臺中港'));
+assert(checkEco('all','all','木葬').includes('木棺土葬'));
+assert(checkEco('屏東縣','wall').includes('林邊鄉'));
+assert(checkEco('all','sea').includes('115 年中彰投苗雲'));
+assert(html.includes(fs.readFileSync(__dirname+'/eco-burial.js','utf8').trim()));
 const appScript=[...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].map(m=>m[1]).find(s=>s.includes('const pages = {'));
 assert(appScript,'main SPA script block exists');
 const script=appScript;
@@ -101,3 +114,29 @@ console.log('PASS 22 counties, cost and tower views, contact links and historica
  }
  console.log('PASS: private collaboration inquiry and regular messages');
 })();
+
+for(const county of counties)assert(checkEco(county,'all').includes('data-eco-id='),county);
+const demo=start();demo.click({page:'eco'});demo.panel.listeners.ecoChoice({detail:'嘉義縣 · 花葬 · 中埔鄉柚仔宅'});
+assert(demo.panel.innerHTML.includes('嘉義縣 · 花葬'));
+const again=start();again.click({page:'plan'});assert(again.panel.innerHTML.includes('中埔鄉柚仔宅'));
+again.click({action:'removeBurial'});assert(!again.panel.innerHTML.includes('中埔鄉柚仔宅'));
+console.log('PASS eco directory 22 counties, aliases, local plan and removal');
+const flow=start();
+const elements=Object.fromEntries(Object.entries(ecoElements).map(([k,v])=>[k,{...v,dataset:{},listeners:{},value:k==='ecoKeyword'?'':'all'}]));
+flow.context.document.getElementById=id=>elements[id]||flow.get(id);
+flow.context.CustomEvent=class {constructor(type,options){this.type=type;this.detail=options.detail}};
+elements.ecoResults.dispatchEvent=e=>flow.panel.listeners[e.type](e);
+new vm.Script(fs.readFileSync(__dirname+'/eco-burial.js','utf8')).runInContext(flow.context);
+flow.click({page:'rates'});
+flow.change({id:'guideCounty',value:'嘉義縣'});
+flow.click({action:'ecoLocal'});
+assert.equal(elements.ecoCounty.value,'嘉義縣');
+const pressEco=dataset=>elements.ecoResults.onclick({target:{closest:()=>({dataset})}});
+pressEco({eco:'flower'});
+assert(elements.ecoResults.innerHTML.includes('data-id="tree-45" data-way="flower"'));
+pressEco({eco:'site',id:'tree-45',way:'flower'});
+assert(flow.panel.innerHTML.includes('嘉義縣 · 花葬 · 中埔鄉柚仔宅'));
+flow.click({page:'towers'});flow.change({id:'towerCounty',value:'雲林縣'});flow.click({action:'ecoLocal'});
+assert.equal(elements.ecoCounty.value,'雲林縣');
+pressEco({eco:'sea'});assert(elements.ecoResults.innerHTML.includes('該年度公告場次已過'));
+console.log('PASS cross-page region selection and plan integration');
