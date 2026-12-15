@@ -1,6 +1,6 @@
 // Standalone Worker. Only the platform's signed-in identity may change its own listings.
 const counties='基隆市 臺北市 新北市 桃園市 新竹市 新竹縣 苗栗縣 臺中市 彰化縣 南投縣 雲林縣 嘉義市 嘉義縣 臺南市 高雄市 屏東縣 宜蘭縣 花蓮縣 臺東縣 澎湖縣 金門縣 連江縣'.split(' ');
-const limits={name:80,permit:80,title:90,county:5,kind:6,unit:24,price:13,contact:120,phone:24,includes:800,excludes:800,method:500,area:120,until:10,lead:3,cancel:250};
+const limits={channel:10,category:24,name:80,permit:80,title:90,county:5,kind:6,unit:24,price:13,contact:120,phone:24,includes:800,excludes:800,method:500,area:120,until:10,lead:3,cancel:250};
 const reply=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}});
 const fail=(error,code=400)=>reply({error},code);
 const today=()=>new Date(Date.now()+28800000).toISOString().slice(0,10);
@@ -11,6 +11,7 @@ export default {async fetch(req,env){
   return new Response(html,{headers:{'content-type':'text/html;charset=utf-8','cache-control':'no-cache','referrer-policy':'no-referrer'}});
  }
  const uid=req.headers.get('oai-authenticated-user-id');
+ const admin=!!uid&&!!env.RITE_OWNER_EMAIL&&req.headers.get('oai-authenticated-user-email')?.toLowerCase()===env.RITE_OWNER_EMAIL.toLowerCase();
  const read=req.method==='GET';
  if(!read&&!uid)return fail('請先登入。',401);
  if(!read&&(req.method!=='POST'||req.headers.get('origin')!==u.origin||req.headers.get('content-type')!=='application/json'))return fail('請由站內表單操作。',403);
@@ -38,6 +39,7 @@ export default {async fetch(req,env){
    if(!item)return fail('此服務已下架或過期。',404);
    if(item.owner===uid)return fail('無法詢問自己的刊登。');
    const d=JSON.parse(item.body);
+   if(d.channel==='同業'&&!account&&!admin)return fail('限業者詢問。',403);
    if(typeof x.message!=='string'||!x.message.trim()||x.message.length>600||typeof x.contact!=='string'||x.contact.length>100||x.contact.trim()&&x.consent!==true)return fail('請填寫訊息，留下聯絡方式須同意提供給此業者。');
    if(x.callback===true&&!/^\+?\d{8,15}$/.test(x.contact.replace(/[ ()-]/g,'')))return fail('請確認回電號碼。');
    const r=await db.prepare("INSERT INTO inquiries SELECT ?,?,?,?,?,?,?, '', '待回覆',?,? WHERE (SELECT count(*) FROM inquiries WHERE buyer=? AND created>?)<20 AND NOT EXISTS (SELECT 1 FROM inquiries WHERE buyer=? AND listing=? AND created>?)").bind(crypto.randomUUID(),uid,item.owner,x.id,d.name+' · '+d.title,(x.callback?'請回電｜':'')+x.message.trim(),x.contact.trim(),now,now,uid,now-86400000,uid,x.id,now-30000).run();
@@ -52,11 +54,17 @@ export default {async fetch(req,env){
   return r.meta.changes?reply({ok:true}):fail('找不到詢問。',404);
  }
  if(read){
+  if(u.searchParams.has('admin')){
+   if(!admin)return fail('限平台管理者。',403);
+   return reply(await db.prepare("SELECT count(*) AS shops, count(CASE WHEN requested=1 THEN 1 END) AS requests, count(CASE WHEN paid_until>=? THEN 1 END) AS paid, (SELECT count(*) FROM service_listings WHERE until_day>=?) AS valid FROM merchant_accounts").bind(today(),today()).first());
+  }
+  const channel=u.searchParams.get('channel')||'家屬';
+  if(channel==='同業'&&!account&&!admin)return fail('註冊業者後才能查看同業合作。',403);
   const mine=u.searchParams.has('mine');
   if(mine&&!uid)return fail('請先登入。',401);
-  const q=mine?'SELECT id,rev,body FROM service_listings WHERE owner=?':'SELECT id,body FROM (SELECT l.id,l.body,l.rowid AS pos,a.paid_until,row_number() OVER (PARTITION BY l.owner ORDER BY l.rowid) AS seq FROM service_listings l JOIN merchant_accounts a ON a.owner=l.owner WHERE until_day>=?1) WHERE seq<=3 OR paid_until>=?1 ORDER BY pos DESC LIMIT 1001';
-  const rows=(await db.prepare(q).bind(mine?uid:today()).all()).results;
-  return reply({...(mine?{account,pro}:{}),items:rows.slice(0,1000).map(({id,rev,body})=>({...JSON.parse(body),id,rev})),limited:rows.length>1000});
+  const q=mine?'SELECT id,rev,body FROM service_listings WHERE owner=?':"SELECT id,body FROM (SELECT l.id,l.body,l.rowid AS pos,a.paid_until,row_number() OVER (PARTITION BY l.owner ORDER BY l.rowid) AS seq FROM service_listings l JOIN merchant_accounts a ON a.owner=l.owner WHERE until_day>=?) WHERE (seq<=3 OR paid_until>=?) AND COALESCE(json_extract(body,'$.channel'),'家屬')=? ORDER BY pos DESC LIMIT 1001";
+  const rows=(await db.prepare(q).bind(...(mine?[uid]:[today(),today(),channel])).all()).results;
+  return reply({...(mine?{account,pro,admin}:{}),items:rows.slice(0,1000).map(({id,rev,body})=>({...JSON.parse(body),id,rev})),limited:rows.length>1000});
  }
  if(Number(req.headers.get('content-length'))>24000)return fail('資料過長');
  const x=await req.json().catch(()=>null);
@@ -82,6 +90,8 @@ export default {async fetch(req,env){
   d[k]=typeof x[k]==='string'?x[k].trim():'';
   if(d[k].length>len)return fail('欄位過長。');
  }
+ d.channel||='家屬';
+ if(!['家屬','同業','毛孩'].includes(d.channel))return fail('請選擇刊登專區。');
  if(['name','permit','title','contact','includes','excludes','method','unit','area'].some(k=>!d[k])||!counties.includes(d.county)||!['單項','套裝'].includes(d.kind))return fail('請補齊刊登欄位、適用範圍、單位及計價說明。');
  if(d.name!==account.business||d.permit!==account.permit)return fail('請使用帳號登記的名稱與許可字號。');
  if(!/^[1-9]\d{0,11}$/.test(d.price))return fail('請填可實際提供的起價，至少 1 元。');
