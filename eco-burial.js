@@ -30,6 +30,7 @@ const ecoRefs=[
 const ecoMid=['臺中市','彰化縣','南投縣','苗栗縣','雲林縣'];
 const ecoAll=[...ECO_DATA.facilities,...ECO_DATA.seaServices].map(x=>{
  const r={...x,ways:[x.method]};
+ if(x.id==='tree-28')r.phone='03-5851001';
  if(x.id==='tree-52'){r.name='萬巒鄉生命紀念園區樹葬區';r.phone=''}
  if(x.id==='plant-03')r.name='新竹市植存園區';
  if(x.id==='tree-02')r.ways=[];
@@ -70,7 +71,7 @@ function renderEcoBurial(initial){
  const matched=ecoAll.filter(r=>(c==='all'||r.county===c)&&(m==='all'||r.ways.includes(m))&&
   (!q||ecoNorm([r.county,r.name,r.address,r.phone,...r.ways.map(w=>ECO_METHODS[w][0])].join(' ')).includes(q)));
  const available=[...new Set(matched.map(x=>x.county))];
- const link=(href,title)=>'<a target="_blank" rel="noopener noreferrer" href="'+ecoEscape(href)+'">'+title+'</a>';
+ const link=(href,title)=>'<a target="_top" rel="noopener noreferrer" href="'+ecoEscape(href)+'">'+title+'</a>';
  const action=(key,title)=>'<button class="secondary" type="button" data-eco="'+key+'">'+ecoEscape(title)+'</button>';
  const summary=wood?ECO_METHODS.wood[1]:methods?methods[1]:'';
  const picks=c==='all'&&m==='all'&&!q?'':c==='all'?available.map(v=>action('county',v)).join(''):[...new Set(ecoAll.filter(r=>r.county===c).flatMap(r=>r.ways))].map(k=>action(k,ECO_METHODS[k][0])).join('');
@@ -80,11 +81,11 @@ function renderEcoBurial(initial){
   const area=r.kind==='area',sea=r.method==='sea';
   const phone=r.phone?.split(/[#*轉、, ]/)[0].replace(/-/g,'');
   const tel=/^0\d{8,9}$/.test(phone)?'<a href="tel:'+phone+'">'+ecoEscape(r.phone)+'</a>':ecoEscape(r.phone);
-  const map=r.address?link('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(r.address),'地圖'):'';
+  const map=r.address?link('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(r.address.includes('地號')?r.county+' '+r.name:r.address),ecoEscape(r.address)+' ↗ Google 地圖'):'';
   const note=area?'政府列有此服務，請洽當地公所確認受理園區。':r.note||'';
   const choose=r.ways.filter(k=>m==='all'||m===k).map(k=>'<button class="secondary" data-eco="site" data-place="'+r.county+'" data-id="'+(r.id||"")+'" data-way="'+k+'">記入規劃 · '+ECO_METHODS[k][0]+'</button>').join('');
   return '<article class="eco-card" '+(area?'data-area="true"':'data-eco-id="'+r.id+'"')+'><small>'+ecoEscape(r.county)+' · '+r.ways.map(k=>ECO_METHODS[k][0]).join('、')+(area?' · 地區資訊':sea?' · 申辦窗口':'')+'</small><h3>'+ecoEscape(r.name)+'</h3>'+
-    (r.address?'<p>'+ecoEscape(r.address)+'　'+map+'</p>':'')+(tel?'<p>'+tel+'</p>':'')+(note?'<p>'+ecoEscape(note)+'</p>':'')+
+    (r.address?'<p>'+map+'</p>':'')+(globalThis.ecoSiteRate?.(r)||'')+(tel?'<p>'+tel+'</p>':'')+(note?'<p>'+ecoEscape(note)+'</p>':'')+
     '<details><summary>查來源與規劃</summary>'+(r.sourceDate?'名錄 '+ecoEscape(r.sourceDate)+'　':'')+link(r.sourceUrl,'政府資料')+(r.extra?'　'+link(r.extra,'補充公告'):'')+'<div class="guide-actions">'+choose+'</div></details></article>'
  }).join('');
  box.innerHTML='<div class="eco-options">'+(summary?'<p>'+summary+'</p>':'')+'<div class="guide-actions">'+(wood?action('tree','查看樹葬')+action('coffin','記下木棺土葬意願'):picks)+pickPlan+action('reset','清除篩選')+'</div></div>'+
