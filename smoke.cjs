@@ -1,0 +1,72 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const vm=require('node:vm');
+const html=fs.readFileSync(process.argv[2] || __dirname+'/index.html','utf8');
+const script=html.match(/<script>([\s\S]*?)<\/script>/)[1];
+const app=new vm.Script(script);
+const data=new Map();
+const downloads=[];
+function start(){
+  const elements=new Map();
+  function get(id){
+    if(elements.has(id)) return elements.get(id);
+    const el={innerHTML:'',textContent:'',listeners:{},querySelector:s=>get(id+s),focus(){},scrollIntoView(){},click(){},
+      addEventListener(type,fn){this.listeners[type]=fn;}};
+    elements.set(id,el); return el;
+  }
+  const context=vm.createContext({
+    document:{getElementById:get,querySelectorAll:()=>[],createElement:()=>get('anchor')},
+    localStorage:{getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)},
+    crypto,Blob,URL:{createObjectURL:b=>{downloads.push(b);return 'blob:test';},revokeObjectURL(){}},setTimeout:()=>{},
+    FormData:class{constructor(e){this.data=e.fields;} get(n){return this.data[n]??null;} has(n){return n in this.data;}}
+  });
+  app.runInContext(context);
+  const panel=get('guideView');
+  const click=dataset=>panel.listeners.click({target:{closest:()=>({dataset})}});
+  const change=properties=>panel.listeners.change({target:{dataset:{},closest:()=>null,...properties}});
+  const input=properties=>panel.listeners.input({target:{dataset:{},...properties}});
+  const submit=(form,fields)=>panel.listeners.submit({preventDefault(){},target:{fields,dataset:{form}}});
+  return {panel,click,change,input,submit,get,context};
+}
+
+let u=start(); for(let page of ['my','desk','coop','pets','admin','services','vendor','plan','sent','received','rites','home']){u.click({page});console.log(page,u.panel.innerHTML.length)}
+u.click({page:'rates'});
+const counties=[...u.panel.innerHTML.split('id="guideCounty">')[1].split('</select>')[0].matchAll(/<option[^>]*>([^<]+)</g)].map(m=>m[1]);
+assert.equal(new Set(counties).size,22);
+for(const value of counties){
+ u.change({id:'guideCounty',value});
+ const page=u.panel.innerHTML;
+ assert(page.includes('查公立規費')&&!page.includes('href="undefined"'),value);
+ if(value==='桃園市')assert(page.includes('試算桃園市')&&page.includes('每具 200 元')&&page.includes('3,400'));
+ if(value==='高雄市')assert(page.includes('每日 450 元')&&page.includes('3,500 元'));
+ if(value==='嘉義市')assert(page.includes('樹葬 6,000')&&!page.includes('data-q15'));
+ u.change({id:'feeScope',value:'全台火化費'});
+}
+u.click({page:'towers'});
+for(const value of counties){
+ u.change({id:'towerCounty',value});
+ const rows=u.get('guideView#towerContent').innerHTML;
+ assert(rows.includes(value)&&!rows.includes('href="undefined"'),value);
+ if(value==='嘉義縣')for(const tel of ['05-2891650','05-2892336'])assert(rows.includes('tel:'+tel));
+ if(value==='嘉義市')assert(rows.includes('歷史紀錄 · 非即時餘位'));
+}
+assert(!html.includes('.pdf2'));
+console.log('PASS 22 counties, cost and tower views, contact links and historical data');
+(async()=>{
+ const a=start(),requests=[];
+ a.context.fetch=async (path,opts)=>{
+  if(opts.body)requests.push(JSON.parse(opts.body));
+  return {ok:true,json:async()=>({items:[{id:'fixture',name:'test',title:'花藝',area:'中埔',county:'嘉義縣',kind:'單項',price:'1200',unit:'組',until:'2099-12-31'}]})}
+ };
+ const remote=a.get('guideView#remote');remote.isConnected=true;
+ const tick=()=>new Promise(r=>setImmediate(r));
+ for(const page of ['services','pets','coop']){
+  a.click({page});await tick();
+  assert.equal(remote.innerHTML.includes('name="workDay"'),page==='coop');
+  const fields=page==='coop'?{workDay:'2099-01-01',workPlace:'中埔',message:'花藝'}:{message:'詢價'};
+  const form={dataset:{form:'send',id:'fixture'},fields,isConnected:true,querySelector:()=>({})};
+  a.panel.listeners.submit({target:form,preventDefault(){}});await tick();
+  assert.equal(requests.at(-1).message,page==='coop'?'【合作詢問】2099-01-01 · 中埔 · 花藝':'詢價');
+ }
+ console.log('PASS: private collaboration inquiry and regular messages');
+})();
