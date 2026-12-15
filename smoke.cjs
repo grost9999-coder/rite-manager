@@ -74,7 +74,22 @@ function start(){
 }
 
 let u=start(); for(let page of ['my','desk','coop','pets','admin','services','vendor','plan','sent','received','rites','eco','home']){u.click({page});console.log(page,u.panel.innerHTML.length);if(page==='eco')assert(u.panel.innerHTML.includes('id="ecoMethod"')&&u.panel.innerHTML.includes('id="ecoCounty"')&&u.panel.innerHTML.includes('id="ecoKeyword"'))}
+u.click({page:'rites'});
+const prices=u.get('guideView#riteResults').innerHTML;
+assert.equal(prices.split('<details class="price-detail">').length-1,15);
+assert.equal(prices.split('實際費用與服務內容請與業者溝通確認').length-1,15);
+for(const part of prices.split('<details class="price-detail">').slice(1)){
+ const inline=part.split('</details>')[0];
+ assert(inline.includes('查業者起價與說明')&&inline.includes('href="https://'));
+ for(const [,a] of inline.matchAll(/href="([^"]+)"/g))assert.equal(new URL(a).protocol,'https:');
+}
+assert(prices.includes('3,000～6,000')&&prices.includes('2,600～4,800'));
+console.log('PASS 15 price disclosures and source URLs');
 u.click({page:'rates'});
+u.change({id:'feeScope',value:'全台環保葬'});
+const ecoFees=u.get('guideView#otherFees').innerHTML;
+assert.equal(ecoFees.split('查收費來源').length-1,22);
+assert(!ecoFees.includes('請查公告')&&ecoFees.includes('115/07/01'));
 const counties=[...u.panel.innerHTML.split('id="guideCounty">')[1].split('</select>')[0].matchAll(/<option[^>]*>([^<]+)</g)].map(m=>m[1]);
 assert.equal(new Set(counties).size,22);
 for(const value of counties){
@@ -91,7 +106,9 @@ for(const value of counties){
  u.change({id:'towerCounty',value});
  const rows=u.get('guideView#towerContent').innerHTML;
  assert(rows.includes(value)&&!rows.includes('href="undefined"'),value);
- if(value==='嘉義縣')for(const tel of ['05-2891650','05-2892336'])assert(rows.includes('tel:'+tel));
+ if(value==='嘉義縣')for(const tel of ['052891650','052892336'])assert(rows.includes('tel:'+tel));
+ if(value==='新竹縣')for(const fragment of ['tel:035881311','tel:035873180','tel:035851001','20,000～37,000','200,000','成功段77地號','Google 地圖'])assert(rows.includes(fragment),fragment);
+ for(const [,tel] of rows.matchAll(/href="tel:([^"]+)"/g))assert(/^0[0-9]{8,9}$/.test(tel));
  if(value==='嘉義市')assert(rows.includes('歷史紀錄 · 非即時餘位'));
 }
 assert(!html.includes('.pdf2'));
