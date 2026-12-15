@@ -25,6 +25,4 @@ workflows:
         script: xcode-project use-profiles
       - name: Build IPA
         script: |
-          WORKSPACE=$(ls ios/*.xcworkspace | head -n 1)
-          SCHEME=$(basename "$WORKSPACE" .xcworkspace)
-          xcode-project build-ipa --workspace "$WORKSPACE" --scheme "$SCHEME"
+          xcode-project build-ipa --workspace "ios/RiteManager.xcworkspace" --scheme "RiteManager"
