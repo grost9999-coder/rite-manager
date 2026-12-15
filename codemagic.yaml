@@ -1,6 +1,6 @@
 workflows:
-  ios-workflow:
-    name: iOS Workflow
+  ios-testflight-release:
+    name: iOS TestFlight Release
     instance_type: mac_mini_m2
     max_build_duration: 60
     environment:
