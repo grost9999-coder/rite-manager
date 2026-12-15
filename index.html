@@ -115,6 +115,17 @@ section details summary{padding:12px;color:var(--forest);font-size:18px;cursor:p
 .large body,.large main :is(button,p,small,span,label,input,select,textarea,td,th,summary){font-size:20px;line-height:1.65}.large .welcome button{flex-basis:100%}.large .guide-grid>*{min-width:0}
 @media print{.tools,.masthead,.site-foot,.guide-nav,.privacy,button,.menu,.skip-link{display:none!important}main{width:100%}.guide-body{padding:0;border:0}.guide-grid,.park-tables{display:block}article,li,.guide-item{break-inside:avoid}.guide-body *{color:black!important}}
 .guide-body .pilot{margin:0}.tabs{display:flex;gap:6px;margin:16px 0}.tabs button{flex:1;padding:10px 3px;background:#f2f2e8;color:#396151;border:0}.tabs button[aria-pressed=true]{background:#396151;color:white}.pilot .guide-form{margin:14px 0}.pilot .guide-form label{flex:1 1 160px}.promo{padding:14px;background:#f9eee0;border-radius:12px;margin:18px 0}.pilot progress{width:100%;accent-color:#436954}.pilot .costline{align-items:center;overflow-wrap:anywhere}.pilot button:disabled{opacity:.52}.pilot .rules-card{overflow-wrap:anywhere}.pilot #pilotNote:not(:empty){background:#f8ecd1;padding:12px;border-radius:6px}.pilot .guide-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr))}.asof{display:inline-block;color:#465d50;font-size:14px;background:#eef1e7;padding:3px 8px;border-radius:5px;margin:4px 0 4px 5px}.park-card .rules-card{margin-block:10px;padding:10px}.guide-body .rules-card{overflow-wrap:anywhere}.market{margin:14px 0;overflow-wrap:anywhere}.market p{white-space:pre-line}.market summary{color:var(--forest);padding:10px 0;cursor:pointer}.market>strong{font-size:1.25em;color:var(--bronze)}.guide-body :disabled{opacity:.65}.market form label{display:block;margin:10px 0}
+body{padding-bottom:calc(94px + env(safe-area-inset-bottom))}html{scroll-padding-bottom:110px}
+#guideView .dock{position:fixed;bottom:0;left:0;right:0;z-index:200;background:#fffdf6;display:grid;grid-template-columns:repeat(5,1fr);padding:6px max(4px,calc(50% - 420px)) calc(6px + env(safe-area-inset-bottom));box-shadow:0 -4px 22px #364a3d15}
+#guideView .dock button{display:grid;justify-items:center;gap:3px;font-size:14px;line-height:1.45;background:transparent;color:#4c6559;border:0;padding:6px 0;min-width:0;border-radius:14px}
+#guideView .dock button[aria-pressed=true]{background:#e1ebdf;color:#234c3b}
+.paths{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:18px 0}
+#guideView .paths button{background:#f5eee3;border:1px solid #e8ddcb;text-align:left;color:#584435;padding:18px 14px;border-radius:17px;line-height:1.6}
+#guideView .paths button:nth-child(2),#guideView .paths button:nth-child(3){background:#eaf1e9;border-color:#dae5db;color:#344f44}
+#guideView .paths button:hover{box-shadow:0 3px 14px #3451;transform:translateY(-1px)}
+.paths span{display:block;font-size:.9em;font-weight:400;margin-top:6px}
+@media(min-width:850px){.paths{grid-template-columns:repeat(4,1fr)}}
+@media print{#guideView .dock{display:none}}
 </style>
 <style>
 .pkgCards button{background:#faf9f1;color:#2f5345;border:1px solid #ced7c9;padding:16px;display:grid;gap:7px;text-align:left;line-height:1.5}
@@ -155,7 +166,7 @@ section details summary{padding:12px;color:var(--forest);font-size:18px;cursor:p
 <section id="rules"><h2>簽約前核對</h2><div class="guide-grid"><article class="rules-card"><h3>列出每筆費用</h3><p>確認代墊、加購及取消條件，保留報價與契約副本。<a href="https://www.moi.gov.tw/cl.aspx?n=81">內政部契約範本</a></p></article></div><p><a href="#guideView">回到目錄</a></p></section></div></main>
 <footer class="site-foot">
   <strong>身後事規劃</strong>
-  <div><a href="#rules" data-top="rules">申辦與契約</a><button hidden type="button" data-top="vendor">業者加入</button><a href="https://mort.moi.gov.tw/frontsite/index.jsp" target="_blank" rel="noopener noreferrer">全國殯葬資訊入口網</a></div>
+  <div><a href="#rules" data-top="rules">申辦與契約</a><button hidden type="button" data-top="my">我的</button><a href="https://mort.moi.gov.tw/frontsite/index.jsp" target="_blank" rel="noopener noreferrer">全國殯葬資訊入口網</a></div>
 </footer>
 <script>const links = {
   manual:'https://www.ca.ntpc.gov.tw/websitedowndoc?file=ca%2F202501241511580.pdf&filedisplay=生命禮儀手冊.pdf',
@@ -1450,11 +1461,14 @@ function pilotAction(op,i){
 }
 
 const override = {pilot:displayPilot,lookup,order,reviews,
-    home: () => `<div class="welcome"><small>台灣身後事指南</small><h2>一步一步，慢慢來</h2><p>先了解流程和費用，依照家人的心願，決定哪些需要、哪些可以省下。</p>
-<div class="guide-actions"><button data-page="steps">家人剛過世</button><button data-page="plan">我想先安排</button><button data-page="rates">查規費與試算</button><button data-page="towers">查塔位與園區</button></div></div>
-<div class="shelves">${[
-['了解禮儀與花費',[['rites','看懂每一項禮儀','習俗的含義、替代方式與參考費用'],['plan','試算我的預算','勾選需要的服務，逐項調整金額'],['rates','查各縣市公立規費','確認設籍條件、計費單位與公告來源'],['rules','簽約前先確認','核對服務範圍、加購與自付項目'],['tax','遺產稅與傳承','了解申報流程與扣除額'],['order','製作訃聞草稿','預覽文字，估算印製與配送工作日']]],
-['尋找設施與服務',[['towers','塔位與園區','查看公開餘位、規費與園區導覽連結'],['lookup','全台殯葬查詢','查找殯儀館、火化場、環保葬與業者'],['services','找業者與方案','搜尋單項與套裝，私訊或請業者回電'],['reviews','記錄服務經驗','評價草稿只留在這台裝置'],['sent','我的詢問','查看業者回覆與進度'],['vendor','業者專區','免費註冊、管理刊登與接案'],['pilot','模擬體驗區（虛構資料）','試算家庭分攤，這裡不會正式刊登']]]].map(([title,rows])=>`<div><h3>${title}</h3><div class="shelf">${rows.map(([k,t,d])=>`<button data-page="${k}"><strong>${t}</strong><span>${d}</span></button>`).join('')}</div></div>`).join('')}</div>`,
+    home: () => `<div class="welcome"><small>台灣身後事指南</small><h2>一步一步，慢慢來</h2><p>先做眼前需要的事，其他的，等準備好再決定。</p>
+<div class="guide-actions"><button data-page="steps">家人剛離世</button><button data-page="plan">我想提前規劃</button></div></div>
+<div class="paths">${tiles([['rites','禮儀知識','了解儀式與可省下的花費'],['services','尋找服務','依地區找單項或套裝'],['towers','塔位與園區','查詢設施、餘位與公告'],['pets','毛孩生命紀念','接送、告別與紀念方式']])}</div>
+<div class="guide-actions">${linkButton('rates','查各縣市公立規費')}${linkButton('lookup','全台殯葬查詢')}</div>`,
+    pets:servicesPage,coop:servicesPage,
+    my:()=>`<h2>我的</h2><div class="paths">${tiles([['plan','我的規劃','安排與預算'],['sent','我的詢問','查看回覆'],['reviews','服務筆記','本機評價草稿'],['order','訃聞草稿','預覽與交期'],['rates','公立規費','依場館查詢'],['rules','契約提醒','簽約前確認'],['tax','稅務與傳承','申報資訊'],['lookup','全台查詢','設施與業者']])}</div><h3>服務提供者</h3>${linkButton('desk','進入業者專區')} <span id="remote"></span>`,
+    desk:()=>`<h2>業者專區</h2><div class="paths">${tiles([['vendor','我的店家與刊登','註冊、編輯方案與訂閱'],['received','接案訊息','回覆詢問、更新進度'],['coop','同業合作','找禮儀師、花藝或司儀'],['sent','我發出的詢問','查看合作回覆']])}</div><div id="remote">讀取店家資料中…</div>`,
+    admin:()=>'<h2>平台管理</h2><div id="remote">正在確認權限…</div>'+linkButton('my','回到我的'),
     towers: () => `<h2>塔位與園區</h2>
       <p>選縣市可查單一場館。各館查詢日期分列，非即時庫存。公開的未使用數量仍受戶籍、專區與現場申辦資格限制。</p>
       <div class="guide-grid">
@@ -1484,9 +1498,11 @@ const override = {pilot:displayPilot,lookup,order,reviews,
        <p>先儲存草稿，再確認預覽並上架。請提供起價就能買到的內容。修改或刪除草稿不影響已刊登版本。</p>
        <form data-form="vendor"><div class="guide-grid">
         <label>業者名稱<input name="name" maxlength="80" required value="${escape(draft.name)}"></label>
-        <label>許可字號<input name="permit" maxlength="80" required value="${escape(draft.permit)}"></label>
+        <label>許可字號或專業身分說明<input name="permit" maxlength="80" required value="${escape(draft.permit)}"></label>
         <label>服務縣市<select name="county">${regions.map(row=>option(row[0],draft.county || '嘉義市')).join('')}</select></label>
-        <label>刊登類型<select name="kind">${['單項','套裝'].map(n=>option(n,draft.kind)).join('')}</select></label>
+        <label>刊登專區<select name="channel">${['家屬','毛孩','同業'].map(n=>option(n,draft.channel)).join('')}</select></label>
+<label>服務專長<input name="category" maxlength="24" placeholder="例如 禮儀師、遺體美容、司儀、花藝" value="${escape(draft.category||'')}"></label>
+<label>刊登類型<select name="kind">${['單項','套裝'].map(n=>option(n,draft.kind)).join('')}</select></label>
         <label>單項或套裝名稱<input name="title" maxlength="90" required value="${escape(draft.title)}"></label>
         <input type="hidden" name="priceKind" value="起價">
         <label>計價單位<input name="unit" maxlength="24" placeholder="每趟填「趟」，套裝填「套」" value="${escape(draft.unit)}"></label>
@@ -1566,26 +1582,35 @@ const override = {pilot:displayPilot,lookup,order,reviews,
     if(!r.ok||data.error)throw Error(data.error||'連線失敗，請稍後再試。');
     return data;
   }
+  function tiles(rows){
+   return rows.map(([k,t,d])=>`<button data-page="${k}"><strong>${t}　›</strong><span>${d}</span></button>`).join('')
+  }
+  function bottomBar(){
+   const team=['desk','vendor','received','coop'].includes(active);
+   const rows=team?[['desk','工作台'],['vendor','刊登'],['received','接案'],['coop','同業'],['home','回首頁']]:[['home','首頁'],['services','找服務'],['plan','我的規劃'],['sent','訊息'],['my','我的']];
+   const paths=['M3 10L12 3L21 10V21H15V14H9V21H3Z','M17 17L22 22M18 10A8 8 0 1 1 2 10A8 8 0 1 1 18 10','M5 3H19V21H5ZM8 9H16M8 14H14','M3 4H21V17H10L5 21V17H3ZM8 10H16','M16 7A4 4 0 1 1 8 7A4 4 0 1 1 16 7M4 21Q4 14 12 14T20 21'];
+   return '<nav class="dock" aria-label="分頁">'+rows.map(([k,t],i)=>`<button data-page="${k}" aria-pressed="${k===active}"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="${paths[team?[0,2,3,1,4][i]:i]}"/></svg>${t}</button>`).join('')+'</nav>'
+  }
   function servicesPage(){
-   return `<h2>找業者與方案</h2><p>先選服務地區，再看單項或套裝。每筆起價由業者提供，實際金額依規格、地區與計價方式而異。</p>
+   return `<h2>${active==='pets'?'毛孩生命紀念':active==='coop'?'同業合作':'找業者與方案'}</h2>
+   ${active==='pets'?'<div class="guide-summary">先確認希望個別或集體火化、是否取回骨灰。詢價時說明毛孩體重、接送區域與時段，問清楚紀念品能否另選。</div>':active==='coop'?'<p>僅供已註冊業者與管理者瀏覽。先確認日期、服務地點、分工及交通費。</p>':'<div class="guide-actions">'+linkButton('rates','查公立規費')+linkButton('rules','簽約提醒')+'</div>'}
+   <p>先選服務地區，再看單項或套裝。業者身分與起價均為自行填寫，尚未經平台核驗，實際金額依規格、地區與計價方式而異。</p>
    <div class="guide-grid"><label>服務地區<select id="areaFilter"><option value="">全部縣市</option>${regions.map(([n])=>option(n,filterCounty)).join('')}</select></label>
    <label>服務類型<select id="typeFilter"><option value="">全部類型</option>${['單項','套裝'].map(n=>option(n,filterType)).join('')}</select></label>
-   <label>搜尋業者或服務<input type="search" id="wordFilter" value="${escape(filterWord)}" placeholder="例如 接運、花藝、家祭"></label></div>
-   <div class="guide-actions">${linkButton('sent','我的詢問')}${linkButton('vendor','業者免費註冊／管理')}</div>
+   <label>搜尋業者或服務<input type="search" id="wordFilter" value="${escape(filterWord)}" placeholder="可搜尋專長、地點或名稱"></label></div>
+   <div class="guide-actions">${linkButton('sent','我的詢問')}</div>
    <div id="remote">載入中…</div>
-   <details class="guide-rite"><summary>其他詢價管道 · 嘉義服務據點</summary><p>以下整理自官網，與自行刊登的方案分開。據點及收錄順序不代表推薦或合作。</p>
-   ${contactDirectory()}</details>
-   <p>可先問「基本價含哪些數量與人力？哪些需另付？能否先提供含稅書面報價？」</p>
-   <div class="guide-actions">${linkButton('rates','查公立規費')}${linkButton('plan','記錄我的預算')}${linkButton('rules','簽約提醒')}</div>`
+   ${active==='services'?'<details class="guide-rite"><summary>其他詢價管道 · 嘉義服務據點</summary><p>據點整理自官網，不代表推薦或合作。</p>'+contactDirectory()+'</details>':''}
+   <p>可先問「基本價含哪些數量與人力？哪些需另付？能否先提供含稅書面報價？」</p>`
   }
   function displayMarket(){
     const dest=panel.querySelector('#remote');if(!dest)return;
-    const rows=market.filter(x=>(!filterCounty||x.county===filterCounty)&&(!filterType||x.kind===filterType)&&filterWord.trim().split(/\s+/).every(w=>norm([x.title,x.name,x.area,x.includes,x.method,x.county].join(' ')).toLowerCase().includes(norm(w).toLowerCase())));
+    const rows=market.filter(x=>(!filterCounty||x.county===filterCounty)&&(!filterType||x.kind===filterType)&&filterWord.trim().split(/\s+/).every(w=>norm([x.title,x.category,x.name,x.area,x.includes,x.method,x.county].join(' ')).toLowerCase().includes(norm(w).toLowerCase())));
     dest.innerHTML=`<p role="status">${rows.length} 筆刊登 · 依上架時間排列${limited?'（僅載入最新 1,000 筆）':''}</p>`+(rows.length?rows.map(x=>`
-    <article class="rules-card market"><span class="guide-tag">${escape(x.county)} · ${escape(x.kind)}</span>
+    <article class="rules-card market"><span class="guide-tag">${escape(x.county)} · ${escape(x.kind)} ${escape(x.category||"")}</span>
     <h3>${escape(x.title)}</h3><strong>${money(+x.price)} 起／${escape(x.unit)}</strong><p>${escape(x.name)} · ${escape(x.area)}</p>
     <details><summary>看業者說明與聯絡方式</summary>
-    ${[['計價方式',x.method],['起價包含',x.includes],['另計或不含',x.excludes],['預約',x.lead?'提前 '+x.lead+' 個工作天':'請洽業者'],['取消與退款',x.cancel||'請洽業者'],['有效至',x.until],['聯絡方式',x.contact],['自填許可字號',x.permit+'（未經平台查驗）']].map(([k,v])=>'<p><b>'+k+'</b><br>'+escape(v)+'</p>').join('')}
+    ${[['計價方式',x.method],['起價包含',x.includes],['另計或不含',x.excludes],['預約',x.lead?'提前 '+x.lead+' 個工作天':'請洽業者'],['取消與退款',x.cancel||'請洽業者'],['有效至',x.until],['聯絡方式',x.contact],['自填許可字號或專業身分說明',x.permit+'（未經平台查驗）']].map(([k,v])=>'<p><b>'+k+'</b><br>'+escape(v)+'</p>').join('')}
     ${x.phone?'<a href="tel:'+escape(x.phone.replace(/[ ()-]/g,''))+'">撥打 '+escape(x.phone)+'</a>':''}</details>
     <details class="guide-rite"><summary>私訊業者／請回電</summary><form data-form="send" data-id="${x.id}">
     <label>想詢問的內容<textarea name="message" required maxlength="600" rows="3" placeholder="例如 希望在水上鄉辦理，請問接運另計嗎？"></textarea></label>
@@ -1593,18 +1618,18 @@ const override = {pilot:displayPilot,lookup,order,reviews,
     <label>聯絡方式（只用站內訊息可留白）<input name="contact" maxlength="100" placeholder="回電請填電話，或留 LINE ID"></label>
     <label><input type="checkbox" name="allow"> 同意提供所填聯絡方式給 ${escape(x.name)}</label>
     <p>只傳給這筆刊登的業者。請勿填身分證、病歷或逝者個資。可於「我的詢問」查看回覆或刪除，訊息保留 90 天。</p>
-    <button>傳送詢問給此業者</button><p role="status"></p></form></details></article>`).join(''):'<p class="guide-summary">目前沒有符合的刊登。可以調整條件或到全台名錄查詢。'+linkButton('lookup','全台查詢')+'</p>');
+    <button>傳送詢問給此業者</button><p role="status"></p></form></details></article>`).join(''):'<p class="guide-summary">目前沒有符合的刊登。請調整條件或稍後再看。'+(active==='services'?linkButton('lookup','全台查詢'):'')+'</p>');
   }
   function vendorDesk(data){
    merchant=data.account;paid=data.pro;ownListings=data.items;
-   if(!merchant)return `<form data-form="register" class="guide-summary"><h3>免費註冊業者</h3><p>使用目前登入的帳號管理，無須另設密碼。名稱與許可字號將顯示在方案中，請先核對。</p>
-   <label>業者登記名稱<input required name="business" maxlength="80"></label><label>許可字號<input required name="permit" maxlength="80"></label><label>業務聯絡方式<input required name="contact" maxlength="80"></label>
+   if(!merchant)return `<form data-form="register" class="guide-summary"><h3>免費註冊業者</h3><p>使用目前登入的帳號管理，無須另設密碼。需許可的服務請填許可字號，其他專業可填工作室與服務角色。資料公開，請勿填身分證號。</p>
+   <label>登記名稱或工作室名稱<input required name="business" maxlength="80"></label><label>許可字號或專業身分說明<input required name="permit" maxlength="80"></label><label>業務聯絡方式<input required name="contact" maxlength="80"></label>
    <label><input type="checkbox" name="accept" required> 我有權代表這家業者註冊，並同意儲存上述資料。</label><button>免費註冊</button><p role="status"></p></form>`;
    const current=ownListings.filter(r=>r.until>=taipeiToday());
    return `<div class="guide-summary"><strong>${escape(merchant.business)} · ${paid?'訂閱至 '+escape(merchant.paid_until):'免費方案'}</strong>
     <p>目前上架 ${paid?current.length:Math.min(3,current.length)+' / 3'} 筆。修改不扣額度，下架或到期即可釋出名額。</p>
     ${paid?'':'<details><summary>第 4 筆起需訂閱</summary><p>單項和套裝合併計算。月費及收款尚未開放，登記不扣款，也不會自動升級。</p>'+(merchant.requested?'已登記訂閱意願。':'<button data-cloud="subscribe">登記訂閱意願</button>')+'</details>'}
-    ${ownListings.map((r,i)=>`<div class="guide-rite"><b>${escape(r.title)}</b> · ${r.until<taipeiToday()?'已到期':!paid&&current.indexOf(r)>=3?'待續訂':'上架中'}<p>${money(+r.price)} 起／${escape(r.unit)} · 至 ${escape(r.until)}</p>
+    ${ownListings.map((r,i)=>`<div class="guide-rite"><b>${escape(r.title)}</b> · ${escape(r.channel||"家屬")} · ${r.until<taipeiToday()?'已到期':!paid&&current.indexOf(r)>=3?'待續訂':'上架中'}<p>${money(+r.price)} 起／${escape(r.unit)} · 至 ${escape(r.until)}</p>
     <button data-cloud="edit" data-id="${i}">編輯</button> <button class="secondary" data-cloud="remove" data-id="${i}">下架移除</button></div>`).join('')}
     <div class="guide-actions"><button data-action="newDraft">新增單項或套裝</button>${linkButton('received','查看客戶詢問')}</div></div>`
   }
@@ -1618,13 +1643,16 @@ const override = {pilot:displayPilot,lookup,order,reviews,
     <button>送出回覆／更新進度</button><p role="status"></p></form>`:`<p>業者回覆　${escape(x.reply||'尚無回覆')}</p><button data-cloud="delete" data-id="${x.id}" class="secondary">刪除詢問</button>`}</article>`).join('')||'<p>還沒有詢問紀錄。</p>')
   }
   async function loadRemote(){
-   if(!['services','vendor','received','sent'].includes(active)||typeof fetch!=='function')return;
+   if(!['pets','coop','desk','admin','my','services','vendor','received','sent'].includes(active)||typeof fetch!=='function')return;
    const dest=panel.querySelector('#remote'),page=active;
    if(!dest)return;
    try{
-    const data=await requestData(({services:serviceApi,vendor:serviceApi+'?mine',received:messageApi+'?received',sent:messageApi})[page]);
+    const data=await requestData(({pets:serviceApi+'?channel=毛孩',coop:serviceApi+'?channel=同業',my:serviceApi+'?mine',desk:serviceApi+'?mine',admin:serviceApi+'?admin',services:serviceApi,vendor:serviceApi+'?mine',received:messageApi+'?received',sent:messageApi})[page]);
     if(active!==page||!dest.isConnected)return;
-    if(page==='services'){market=data.items;limited=data.limited;displayMarket()}
+    if(page==='my')dest.innerHTML=data.admin?linkButton('admin','平台管理'):'';
+    else if(page==='admin')dest.innerHTML=`<div class="guide-summary">已註冊業者 ${data.shops} 家 ｜ 未到期刊登 ${data.valid} 筆<br>登記訂閱意願 ${data.requests} 家 ｜ 訂閱有效 ${data.paid} 家</div>`;
+    else if(page==='desk')dest.innerHTML=data.account?`<h3>${escape(data.account.business)}</h3><p>未到期刊登 ${data.items.filter(r=>r.until>=taipeiToday()).length} 筆 · ${data.pro?'訂閱中':'免費額度共 3 筆'}</p><p>刊登到期日</p>${data.items.map(r=>'<div class="guide-rite">'+escape(r.until)+'　'+escape(r.title)+'</div>').join('')}`:'<p>先從「我的店家與刊登」免費註冊。家屬、毛孩及同業專區共用 3 筆刊登額度，修改不扣額度。</p>';
+    else if(['services','coop','pets'].includes(page)){market=data.items;limited=data.limited;displayMarket()}
     else if(page==='vendor'){
      dest.innerHTML=vendorDesk(data);
      const form=panel.querySelector('form[data-form=vendor]');
@@ -1633,7 +1661,7 @@ const override = {pilot:displayPilot,lookup,order,reviews,
      }
     }
     else dest.innerHTML=inbox(data,page==='received');
-   }catch(err){dest.innerHTML='<p>'+escape(err.message)+'</p><a target="_top" href="/signin-with-chatgpt?return_to=%2F">登入網站</a>'}
+   }catch(err){if(page==='coop'){dest.textContent=err.message;return}dest.innerHTML='<p>'+escape(err.message)+'</p><a target="_top" href="/signin-with-chatgpt?return_to=%2F">登入網站</a>'}
   }
   async function cloudSubmit(form,kind,value,f){
    const msg=form.querySelector('[role=status]'),btn=form.querySelector('button');
@@ -1662,9 +1690,9 @@ const override = {pilot:displayPilot,lookup,order,reviews,
      }
      if(d.cloud==='publish'){
       if(!merchant)throw Error('請先在上方完成免費註冊。');
-      if(!confirm('確認以「'+merchant.business+'」刊登已儲存的「'+draft.title+'」？服務、許可字號和業務聯絡資訊會顯示給本站訪客。'))return;
+      if(!confirm('確認以「'+merchant.business+'」刊登已儲存的「'+draft.title+'」？服務、許可字號或專業身分說明和業務聯絡資訊會顯示給本站訪客。'))return;
       const res=await requestData(serviceApi,{...draft,action:'publish',consent:true});
-      Object.assign(draft,res);save();notice='方案已上架，請至「找業者與方案」查看。';
+      Object.assign(draft,res);save();notice='方案已上架，請至所選專區查看。';
      }else if(d.cloud==='subscribe'){
       await requestData(serviceApi,{action:'subscribe'});notice='已登記，不會扣款。'
      }else if(d.cloud==='remove'){
@@ -1759,7 +1787,7 @@ function closePackage(){
     if (box) box.textContent = '已完成 '+steps.filter(x=>state.checks[x[0]]).length+'／'+steps.length+' 項';
   }
   function render() {
-    panel.innerHTML = `<div class="tools"><button data-action="big" aria-pressed="${large}">大字模式</button><button data-action="print">列印／存 PDF</button></div><nav class="guide-nav" aria-label="指南單元">${[['home','指南首頁'],['rites','禮儀教育'],['plan','我的預算'],['rates','公立規費'],['towers','塔位與園區'],['steps','身故流程'],['tax','節稅與傳承'],['lookup','全台查詢'],['services','找業者與方案'],['sent','我的詢問'],['vendor','業者專區'],['order','訃聞訂製']].map(([id,label])=>`<button type="button" data-page="${id}" aria-pressed="${active===id}">${label}</button>`).join('')}</nav>
+    panel.innerHTML = `<div class="tools"><button data-action="big" aria-pressed="${large}">大字模式</button><button data-action="print">列印／存 PDF</button></div>${bottomBar()}
       <p class="storage-note" hidden>此瀏覽環境暫時無法儲存，請下載安排清單。</p>
       <div class="guide-body"><div id="msg" role="status">${escape(notice)}</div>${pages[active]()}</div><details class="privacy"><summary>本機資料與隱私</summary><p>安排、勾選和已儲存草稿只留在這個瀏覽器。清除網站資料或換機可能遺失。共用裝置請在離開前清除。列印與下載的檔案須另外刪除。</p><button data-action="wipe">清除本機所有已存資料</button></details>`;
     const publicList = panel.querySelector('#planPublic');
@@ -1794,6 +1822,7 @@ function closePackage(){
   const formatAmount = value => parseAmount(value) === null ? '待確認' : money(Number(value));
   const uniqueId = () => Array.from(crypto.getRandomValues(new Uint32Array(2)), n=>n.toString(36)).join('-');
   function changePage(next) {
+    if(active!==next){market=[];filterCounty=filterType=filterWord='';}
     notice='';active = next;document.getElementById('homeBrand').closest?.('header').querySelector('.menu').removeAttribute('open');
     render();
     panel.focus({preventScroll:true});
@@ -1938,7 +1967,7 @@ function closePackage(){
     if (e.target.dataset.form==='vendor') {
       const fields=['name','permit','county','title','price','contact','includes','excludes'];
       if (!fields.every(field=>value(field)) || parseAmount(value('price'))===null){panel.querySelector('#msg').textContent='請填完各欄，空格不能當作內容，價格須為非負整數。';return}
-      const rec=Object.fromEntries([...fields,'priceKind','until','area','lead','cancel','unit','kind','phone','method'].map(name=>[name,value(name)]));
+      const rec=Object.fromEntries([...fields,'priceKind','until','area','lead','cancel','unit','kind','channel','category','phone','method'].map(name=>[name,value(name)]));
       const prior=state.offers[editVendor??0];if(prior?.id)Object.assign(rec,{id:prior.id,rev:prior.rev});
       if(editVendor===-1||!state.offers.length){state.offers.unshift(rec);editVendor=0}else state.offers[editVendor??0]=rec;
       notice='已儲存本機草稿。請到下方預覽並確認上架或更新。';
