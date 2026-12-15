@@ -730,8 +730,13 @@ for(const [county,area,name,phone,address,key,note,rows,query,fee] of directory)
       <button type="button" data-page="steps">家人剛過世，我需要協助</button></div></div>
       <div class="guide-grid quick-links">
       ${[['rites','禮儀教育','查看每一項禮儀的含義、可行選擇與要問的費用。'],['plan','自訂儀式與費用','從初階、中階或高階開始，逐項保留、刪除或自行新增。'],['rates','各縣市公立規費','查場館來源、記錄已確認的收費，帶入自己的預算。'],['tax','合法節稅與傳承','依年度試算遺產稅，檢查贈與、既有保單與扣除文件。']].map(([id,title,desc])=>`<article><h3>${title}</h3><p>${desc}</p>${linkButton(id,'開啟'+title)}</article>`).join('')}</div>`,
-    rites: () => `<h2>禮儀教育</h2><p>點開項目看它的含義與費用。習俗可依本人意願、宗教與家庭情況調整。</p>
-      <div class="guide-grid"><label>搜尋禮儀<input id="riteSearch" type="search" value="${escape(keyword)}" placeholder="例如 入殮、追思、安靈"></label>
+    rites: () => `<h2>禮儀教育</h2><p>每項都可以依意願調整。先看費用包含什麼，再決定是否需要。</p>
+      <div class="guide-summary"><strong>這筆費用怎麼查？</strong>
+      <p>公立規費查場館公告。套餐拆項需另問單買價格。平台估價只供參考，請索取書面報價。</p>
+      <details><summary>核價時可以照著問</summary><ol><li>點來源看公告施行日，確認戶籍、場地、日期及減免資格。</li><li>請列出數量、尺寸、人數、時數、車程與夜間加價。哪些可以自備或刪除？</li><li>這筆已含在套餐嗎？能否給含稅總價、報價期限和取消條件？</li></ol>
+      <p>舊補償表不代表當地行情。塔位請向管理單位確認當日可申請櫃位。</p>
+      ${url(links.national,'查全國殯葬資訊入口網')}　${linkButton('rates','查場館規費')}</details></div>
+      <div class="guide-grid"><label>搜尋禮儀<input id="riteSearch" type="search" value="${escape(keyword)}" placeholder="例如 接體、洗身室、花山"></label>
       <label>禮儀類別<select id="riteFilter">${['全部',...new Set(rites.map(r=>r[2]))].map(x=>option(x,ritualFilter)).join('')}</select></label></div>
       <div id="riteResults"></div><p>${url(links.manual,'新北市民眾生命禮儀手冊')}　${url(links.price,'新北地檢署殯葬費項目參考表')}</p>`,
     plan: () => `<h2>自訂禮儀與費用</h2>
@@ -766,7 +771,9 @@ for(const [county,area,name,phone,address,key,note,rows,query,fee] of directory)
       <label>設施名稱<input name="facility" maxlength="90" required placeholder="例如 嘉義市火化場"></label>
       <label>費用項目<select name="type">${publicTypes.map(x=>option(x)).join('')}</select></label>
       ${num('amount','確認金額（元）')}
-      <label>適用條件／依據<input name="note" maxlength="120" placeholder="例如 戶籍資格 × 3 日，依館方公告"></label></div>
+      <label>適用條件／依據<input name="note" maxlength="120" placeholder="例如 戶籍資格 × 3 日，依館方公告"></label>
+      <label>查核來源（選填）<input name="source" maxlength="200" placeholder="公告名稱、網址或洽詢窗口"></label>
+      <label>查核日（選填）<input name="checkedOn" type="date" max="${taipeiToday()}"></label></div>
       <p class="guide-muted">空白代表待確認。輸入 0 代表已確認免收。</p><button>帶入公立費用</button></form>
       <p id="feeMsg" role="status"></p><h3>我的公立費用</h3><div id="planPublic"></div>
       ${linkButton('plan','回到預算總表')}`;
@@ -1432,6 +1439,7 @@ function pilotAction(op,i){
  if(op==='remove'){p.slots.splice(i,1);p.pins=[]}
  if(op==='add'||op==='sample'){
    const a=p.applied||p, j=(p.serial||0)+1;
+   if(op!=='sample'&&state.offers[i]?.until&&state.offers[i].until<taipeiToday()){pilotNote='報價已過期，請先更新有效日期。';render();return}
    const row=op==='sample'?{title:'範例 '+j,county:a.area,price:String(shops.find(r=>r.cat===a.cat).price+j*100)}:state.offers[i];
    if(!canList(p.slots.length,p.tier))pilotNote='已達刊登上限，請先移除一筆或切換試算方案。';
    else if(!row||row.county!==a.area||p.slots.some(x=>x.county!==a.area||x.cat!==a.cat))pilotNote='請選擇同縣市、同類型的方案。';
@@ -1477,16 +1485,21 @@ const override = {pilot:displayPilot,lookup,order,reviews,
         <label>許可字號<input name="permit" maxlength="80" required value="${escape(draft.permit)}"></label>
         <label>服務縣市<select name="county">${regions.map(row=>option(row[0],draft.county || '嘉義市')).join('')}</select></label>
         <label>方案名稱<input name="title" maxlength="90" required value="${escape(draft.title)}"></label>
+        <label>價格性質<select name="priceKind">${['待確認','固定總價','起價','依規格估價'].map(k=>option(k,draft.priceKind)).join('')}</select></label>
+        <label>報價有效至<input name="until" type="date" value="${escape(draft.until)}"></label>
+        <label>服務範圍與里程<input name="area" maxlength="120" placeholder="可服務區、含幾公里及超里程費" value="${escape(draft.area)}"></label>
+        <label>最少提前幾個工作天預約<input type="number" name="lead" min="0" max="365" step="1" value="${escape(draft.lead)}"></label>
+        <label>取消及退款條件<input name="cancel" maxlength="250" value="${escape(draft.cancel)}"></label>
         <label>方案價格（元）<input name="price" required type="number" min="0" step="1" max="1000000000000" value="${escape(draft.price)}"></label>
         <label>對外聯絡方式<input name="contact" maxlength="120" required value="${escape(draft.contact)}"></label>
        </div>
        <label>包含服務與規格<textarea name="includes" required maxlength="800" rows="3">${escape(draft.includes)}</textarea></label>
        <label>不含費用與加價條件<textarea name="excludes" required maxlength="800" rows="3">${escape(draft.excludes)}</textarea></label>
        <div class="guide-actions"><button>儲存並預覽草稿</button>
-       ${draft.name ? '<button type="button" class="secondary" data-action="download-vendor">下載方案草稿</button> <button type="button" class="secondary" data-action="copyOffer">複製成新方案</button> <button type="button" class="secondary" data-action="removeOffer">刪除此方案</button>' : ''}</div></form>
+       ${draft.name ? '<button type="button" class="secondary" data-action="download-vendor">下載已儲存的方案</button> <button type="button" class="secondary" data-action="copyOffer">複製成新方案</button> <button type="button" class="secondary" data-action="removeOffer">刪除此方案</button>' : ''}</div></form>
        ${draft.name ? `<div class="guide-summary"><h3>方案預覽</h3><strong>${escape(draft.title)}　${money(Number(draft.price))}</strong>
        <p>${escape(draft.name)}｜${escape(draft.county)}｜${escape(draft.contact)}</p>
-       <p>包含　${escape(draft.includes)}</p><p>另計　${escape(draft.excludes)}</p></div>` : ''}`;
+       <p>${offerTerms(draft).map(escape).join('<br>')}</p><p>包含　${escape(draft.includes)}</p><p>另計　${escape(draft.excludes)}</p></div>` : ''}`;
     }
   };
 
@@ -1516,10 +1529,14 @@ const override = {pilot:displayPilot,lookup,order,reviews,
       <div class="source-links">${url(park.source,park.label==='私立納骨設施'?'園區官網與導覽':park.query?'數量公告':'官方來源')}${park.query?url(park.query,'樓層空位查詢'):''}${park.ref?url(park.ref,'聯絡名錄'):''}${park.album&&park.album!==park.source?url(park.album,'園區介紹'):''}${park.address?url('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(park.address.includes('管理所位於')?park.address.split('位於')[1]:park.address.includes('縣')||park.address.startsWith(park.county)?park.address:park.county+park.area+park.address),'地圖'):''}${park.fees ? url(park.fees,'規費與條件') : ''}
       ${park.phone ? `<a href="tel:${escape(park.phone.split('#')[0])}">洽詢 ${escape(park.phone)}</a>` : ''}</div></article>`;
   }
+  function offerTerms(d){
+    const expired=d.until&&d.until<taipeiToday();
+    return ['價格性質 '+(d.priceKind||'待確認'),'有效至 '+(d.until||'待確認')+(expired?'（已過期，請重新報價）':''),'服務範圍 '+(d.area||'待確認'),'提前預約 '+(d.lead?d.lead+' 個工作天':'待確認'),'取消及退款 '+(d.cancel||'待確認')];
+  }
   function downloadVendor() {
     const d=state.offers[editVendor??0];
     if (!d?.name) return;
-    const lines=['禮儀服務刊登草稿',d.name,d.permit,d.county,d.title,money(Number(d.price)),d.contact,'包含：'+d.includes,'另計：'+d.excludes];
+    const lines=['禮儀服務刊登草稿',d.name,d.permit,d.county,d.title,money(Number(d.price)),d.contact,...offerTerms(d),'包含：'+d.includes,'另計：'+d.excludes];
     const anchor=document.createElement('a');
     const object=URL.createObjectURL(new Blob(['\ufeff',lines.join('\n')],{type:'text/plain;charset=utf-8'}));
     anchor.href=object; anchor.download='禮儀服務刊登草稿.txt'; anchor.click();
@@ -1621,12 +1638,21 @@ function closePackage(){
   function renderRites() {
     const results = panel.querySelector('#riteResults');
     if (!results) return;
-    const selected = rites.filter(row => (ritualFilter === '全部' || row[2] === ritualFilter) && row.join(' ').includes(keyword.trim()));
+    const aliases={transport:'接體 接大體 往生室',care:'洗大體 淨體 更衣',coffin:'棺材 進棺',disposition:'晉塔 進塔 骨罈 樹葬',family:'告別廳 家奠',public:'公奠 告別式',portrait:'相片 大頭照',notice:'訃文 訃告',spirit:'設靈 豎靈',seven:'頭七 尾七',clothes:'往生衣',offer:'供品',flowers:'花籃 花山',media:'紀念影片 錄影',music:'樂隊 樂團'};
+    const words=keyword.trim().split(/[\s，,]+/).map(x=>norm(x).toLowerCase());
+    const selected=rites.filter(row=>{
+      if(ritualFilter!=='全部' && row[2]!==ritualFilter)return false;
+      const quotes=priceEvidence.rows[row[0]].quotes.map(([i,t])=>priceEvidence.links[i][0]+' '+t);
+      const corpus=norm([...row,aliases[row[0]],...quotes].join(' ')).toLowerCase();
+      return words.every(w=>corpus.includes(w))
+    });
     results.innerHTML = selected.map(([id,name,category,meaning,question,price])=>`<details class="guide-rite"><summary>${name}<span class="guide-tag">${category}</span></summary>
       <p>${meaning}</p><p><strong>可以先問</strong>　${question}</p>
       ${learn(id)}
       <button type="button" data-action="add-rite" data-id="${id}" class="secondary">加入我的安排</button></details>`).join('') || '<p>沒有符合的禮儀。請調整搜尋條件。</p>';
   }
+  function taipeiToday(){return new Date(Date.now()+28800000).toISOString().slice(0,10)}
+  function feeProof(f){return [f.note,f.source&&'來源 '+f.source,f.checkedOn&&'查核日 '+f.checkedOn].filter(Boolean).join(' · ')}
   function parseAmount(value) {
     if (value === '' || value == null) return null;
     const n = Number(value);
@@ -1658,7 +1684,7 @@ function closePackage(){
       <p class="storage-note" hidden>此瀏覽環境暫時無法儲存，請下載安排清單。</p>
       <div class="guide-body"><div id="msg" role="status">${escape(notice)}</div>${pages[active]()}</div><details class="privacy"><summary>本機資料與隱私</summary><p>安排、勾選和已儲存草稿只留在這個瀏覽器。清除網站資料或換機可能遺失。共用裝置請在離開前清除。列印與下載的檔案須另外刪除。</p><button data-action="wipe">清除本機所有已存資料</button></details>`;
     const publicList = panel.querySelector('#planPublic');
-    if (publicList) publicList.innerHTML = state.publicFees.map(f=>`<div class="guide-fee"><span>${escape(f.county)}｜${escape(f.facility)}・${escape(f.type)}<br><small>${escape(f.note)}</small></span>
+    if (publicList) publicList.innerHTML = state.publicFees.map(f=>`<div class="guide-fee"><span>${escape(f.county)}｜${escape(f.facility)}・${escape(f.type)}<br><small>${escape(feeProof(f))}</small></span>
       <strong>${f.amount===null ? '待確認' : money(f.amount)}</strong><button type="button" class="secondary" data-action="remove-public" data-id="${f.id}">移除</button></div>`).join('') || '<p class="guide-muted">尚未加入場館費用。</p>';
     renderRites();
     if(active==='lookup')searchAll();renderTowers(); if(active==='services') showDifference();
@@ -1677,7 +1703,7 @@ function closePackage(){
       '告別方式：'+(state.notes.wish || '待討論'),'既有契約／聯絡：'+(state.notes.contract || '待確認'),
       '預算上限：'+(parseAmount(state.notes.limit) === null ? '未填' : money(Number(state.notes.limit))),'',
       ...catalog.filter(r=>state.items[r.id]?.selected).map(r=>r.name+(state.items[r.id].spec?'（'+state.items[r.id].spec+'）':'')+'　'+((state.items[r.id].status && state.items[r.id].status!==feeStatuses[0]) ? state.items[r.id].status : formatAmount(state.items[r.id].amount))),
-      ...state.publicFees.map(f=>f.county+' '+f.facility+' '+f.type+'　'+formatAmount(f.amount)+'　'+f.note),
+      ...state.publicFees.map(f=>f.county+' '+f.facility+' '+f.type+'　'+formatAmount(f.amount)+'　'+feeProof(f)),
       '', '已確認合計：'+money(s.total)+'，另有 '+s.unknown+' 項待確認。'];
     const download = document.createElement('a');
     const object = URL.createObjectURL(new Blob(['\ufeff',lines.join('\n')],{type:'text/plain;charset=utf-8'}));
@@ -1823,7 +1849,7 @@ function closePackage(){
     if (e.target.dataset.form==='vendor') {
       const fields=['name','permit','county','title','price','contact','includes','excludes'];
       if (!fields.every(field=>value(field)) || parseAmount(value('price'))===null){panel.querySelector('#msg').textContent='請填完各欄，空格不能當作內容，價格須為非負整數。';return}
-      const rec=Object.fromEntries(fields.map(name=>[name,value(name)]));
+      const rec=Object.fromEntries([...fields,'priceKind','until','area','lead','cancel'].map(name=>[name,value(name)]));
       if(editVendor===-1||!state.offers.length){state.offers.unshift(rec);editVendor=0}else state.offers[editVendor??0]=rec;
       notice='已更新本機草稿，未公開。';
       save(); render();
@@ -1837,10 +1863,10 @@ function closePackage(){
     if (e.target.dataset.form==='public') {
       const facility=value('facility');
       if (!facility) return;
-      if(state.publicFees.some(x=>x.county===county&&norm(x.facility)===norm(facility)&&x.type===value('type')&&x.amount===parseAmount(value('amount'))&&x.note===value('note'))){
+      if(state.publicFees.some(x=>x.county===county&&norm(x.facility)===norm(facility)&&x.type===value('type')&&x.amount===parseAmount(value('amount'))&&String(x.note||'').trim().replace(/\s+/g,' ')===value('note').replace(/\s+/g,' '))){
         panel.querySelector('#feeMsg').textContent='這筆費用已加入。若是不同場次，請在適用條件註明日期或場次。';return;
       }
-      state.publicFees.push({id:uniqueId(),county,facility,type:value('type'),amount:parseAmount(value('amount')),note:value('note')});
+      state.publicFees.push({id:uniqueId(),county,facility,type:value('type'),amount:parseAmount(value('amount')),note:value('note'),source:value('source'),checkedOn:value('checkedOn')});
       save(); render();panel.querySelector('#feeMsg').textContent='已加入預算，請在下方核對。';
     }
     if (e.target.dataset.form==='tax') {
