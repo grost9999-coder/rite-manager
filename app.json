@@ -1,0 +1,17 @@
+{
+  "expo": {
+    "name": "Rite Manager",
+    "slug": "rite-manager",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "scheme": "ritemanager",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.hanben.ritemanager"
+    },
+    "android": {
+      "package": "com.hanben.ritemanager"
+    }
+  }
+}
