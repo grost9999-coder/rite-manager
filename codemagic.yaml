@@ -1,40 +1,30 @@
 workflows:
-  ios-testflight-release:
-    name: iOS TestFlight Release
-    max_build_duration: 60
+  ios-workflow:
+    name: iOS Workflow
     instance_type: mac_mini_m2
+    max_build_duration: 60
     environment:
-      ios_signing:
-        provisioning_profiles:
-          - YuanmanLifeRite_AppStore
-        certificates:
-          - clearpocket_distribution 
       vars:
-        BUNDLE_ID: "com.hanpenhuang.yuanmanrite"
-      node: latest
-      xcode: latest
+        CI: "1"
+      node: 20.19.0
+      xcode: 16.4
       cocoapods: default
     scripts:
-scripts:
-    - name: Install dependencies
-    script: |
-      npm install
-    - name: Generate iOS native project if missing
-    script: |
-      if [ ! -d "ios" ]; then
-        CI=1 npx expo prebuild --platform ios --clean
-      fi
+      - name: Install dependencies
+        script: npm install
+      - name: Generate iOS project if missing
+        script: |
+          if [ ! -d "ios" ]; then
+            CI=1 npx expo prebuild --platform ios --clean
+          fi
       - name: Install CocoaPods
         script: |
-          cd ios && pod install
-      - name: Set up code signing settings on Xcode project
+          cd ios
+          pod install --repo-update
+      - name: Set up code signing
+        script: xcode-project use-profiles
+      - name: Build IPA
         script: |
-          xcode-project use-profiles
-      - name: Build ipa for distribution
-        script: |
-          xcode-project build-ipa \
-            --workspace ios/*.xcworkspace \
-            --scheme "$(basename ios/*.xcworkspace .xcworkspace)"
-    artifacts:
-      - build/ios/ipa/*.ipa
-      - /tmp/xcodebuild_logs/*.log
+          WORKSPACE=$(ls ios/*.xcworkspace | head -n 1)
+          SCHEME=$(basename "$WORKSPACE" .xcworkspace)
+          xcode-project build-ipa --workspace "$WORKSPACE" --scheme "$SCHEME"
