@@ -15,14 +15,15 @@ workflows:
       xcode: latest
       cocoapods: default
     scripts:
-      - name: Install dependencies
-        script: |
-          npm install
-      - name: Generate iOS native project if missing
-        script: |
-          if [ ! -d "ios" ]; then
-            npx expo prebuild --platform ios --non-interactive
-          fi
+scripts:
+    - name: Install dependencies
+    script: |
+      npm install
+    - name: Generate iOS native project if missing
+    script: |
+      if [ ! -d "ios" ]; then
+        CI=1 npx expo prebuild --platform ios --clean
+      fi
       - name: Install CocoaPods
         script: |
           cd ios && pod install
