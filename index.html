@@ -1498,9 +1498,11 @@ function pilotAction(op,i){
 }
 
 const override = {pilot:displayPilot,lookup,order,reviews,
-    home: () => `<div class="welcome"><small>台灣身後事指南</small><h2>一步一步，慢慢來</h2><p>先做眼前需要的事，其他的，等準備好再決定。</p>
-<div class="guide-actions"><button data-page="steps">家人剛離世</button><button data-page="plan">我想提前規劃</button></div></div>
-<div class="paths">${tiles([['rites','禮儀知識','了解儀式與可省下的花費'],['services','尋找服務','依地區找單項或套裝'],['towers','塔位與園區','查詢設施、餘位與公告'],['pets','毛孩生命紀念','接送、告別與紀念方式']])}</div>
+    home: () => `<div class="welcome"><small>台灣身後事指南 · 民眾免費查詢</small><h2>先看清選項，再決定要不要花這筆錢</h2><p>查園區與公立規費、看業者自填服務方案、學會哪些需要做。免費使用；登入後可詢問業者並追蹤回覆。</p>
+<div class="guide-actions"><button data-page="eco">找環保葬地點</button><button data-page="rites">先看喪葬知識</button><button data-page="services">比較服務方案</button></div></div>
+<div class="paths">${tiles([['rites','禮儀知識','了解必要程序、可選項目與契約提醒'],['services','尋找服務','依地區看起價、包含內容與另計條件'],['towers','塔位與園區','查詢設施、餘位與公告'],['pets','毛孩生命紀念','比較接送、告別與紀念服務']])}</div>
+<section class="guide-summary"><h3>民眾：免費開始，重要資訊帶著走</h3><p>先查設施、規費與服務內容；登入後傳送詢問、查看業者回覆。規劃草稿先保存在目前裝置。</p><div class="guide-actions"><a href="/signin-with-chatgpt?return_to=%2F">免費登入並詢問業者</a>${linkButton('plan','開始我的規劃')}</div></section>
+<section class="guide-summary"><h3>業者：免費入駐，讓有需求的家庭找到你</h3><p>免費註冊可刊登 3 筆方案並接收站內詢問；訂閱方案將以增加刊登額度為主，不保證成交。平台收款尚未開通。</p><div class="guide-actions">${linkButton('vendor','業者免費註冊／刊登')}${linkButton('desk','業者接案工作台')}</div></section>
 <div class="guide-actions">${linkButton('rates','查各縣市公立規費')}${linkButton('lookup','全台殯葬查詢')}</div>`,
     pets:servicesPage,coop:servicesPage,
     my:()=>`<h2>我的</h2><div class="paths">${tiles([['plan','我的規劃','安排與預算'],['sent','我的詢問','查看回覆'],['reviews','服務筆記','本機評價草稿'],['order','訃聞草稿','預覽與交期'],['rates','公立規費','依場館查詢'],['rules','契約提醒','簽約前確認'],['tax','稅務與傳承','申報資訊'],['lookup','全台查詢','設施與業者']])}</div><h3>服務提供者</h3>${linkButton('desk','進入業者專區')} <span id="remote"></span>`,
@@ -1529,7 +1531,7 @@ const override = {pilot:displayPilot,lookup,order,reviews,
 
     vendor: () => {
       const draft=state.offers[editVendor??0] || {};
-      return `<h2>業者專區</h2><p>免費註冊，單項和套裝共可上架 3 筆，修改不限次數。第 4 筆起需付費訂閱。</p>
+      return `<h2>業者專區</h2><p>免費註冊，單項、套裝、毛孩與同業刊登共用 3 筆額度，修改不限次數。付費訂閱的設計方向是增加刊登額度，讓更多方案被需求中的家庭找到；不承諾詢問量或成交。</p>
        <div id="remote">載入帳號中…</div>
        <h3>本機草稿</h3>${listDrafts(true)}
        <p>先儲存草稿，再確認預覽並上架。請提供起價就能買到的內容。修改或刪除草稿不影響已刊登版本。</p>
@@ -1632,6 +1634,7 @@ const override = {pilot:displayPilot,lookup,order,reviews,
   function servicesPage(){
    return `<h2>${active==='pets'?'毛孩生命紀念':active==='coop'?'同業合作':'找業者與方案'}</h2>
    ${active==='pets'?'<div class="guide-summary">先確認希望個別或集體火化、是否取回骨灰。詢價時說明毛孩體重、接送區域與時段，問清楚紀念品能否另選。</div>':active==='coop'?'<p>選擇合作對象，傳送日期、地點與需求。收到回覆後再確認接案。</p>':'<div class="guide-actions">'+linkButton('rates','查公立規費')+linkButton('rules','簽約提醒')+'</div>'}
+   ${active==='services'?'<p class="guide-summary">民眾免費瀏覽與比較。登入後可免費發送詢問、查看業者回覆；報價由業者自填，請依自身需求比較，不必購買不需要的項目。</p>':''}
    <p>身分與起價由業者自填，尚未查驗。請先確認包含項目與加價條件。</p>
    <div class="guide-grid"><label>服務地區<select id="areaFilter"><option value="">全部縣市</option>${regions.map(([n])=>option(n,filterCounty)).join('')}</select></label>
    <label>服務類型<select id="typeFilter"><option value="">全部類型</option>${['單項','套裝'].map(n=>option(n,filterType)).join('')}</select></label>
@@ -1667,7 +1670,7 @@ const override = {pilot:displayPilot,lookup,order,reviews,
    const current=ownListings.filter(r=>r.until>=taipeiToday());
    return `<div class="guide-summary"><strong>${escape(merchant.business)} · ${paid?'訂閱至 '+escape(merchant.paid_until):'免費方案'}</strong>
     <p>目前上架 ${paid?current.length:Math.min(3,current.length)+' / 3'} 筆。修改不扣額度，下架或到期即可釋出名額。</p>
-    ${paid?'':'<details><summary>第 4 筆起需訂閱</summary><p>單項和套裝合併計算。月費及收款尚未開放，登記不扣款，也不會自動升級。</p>'+(merchant.requested?'已登記訂閱意願。':'<button data-cloud="subscribe">登記訂閱意願</button>')+'</details>'}
+    ${paid?'':'<details><summary>查看訂閱說明（目前尚未收款）</summary><p>單項、套裝、毛孩及同業方案合併計算。訂閱價格、付款週期與收款串接尚未開通；登記只代表希望收到方案資訊，不扣款、不自動升級。</p>'+(merchant.requested?'已登記訂閱方案通知意願。':'<button data-cloud="subscribe">通知我訂閱方案與價格</button>')+'</details>'}
     ${ownListings.map((r,i)=>`<div class="guide-rite"><b>${escape(r.title)}</b> · ${escape(r.channel||"家屬")} · ${r.until<taipeiToday()?'已到期':!paid&&current.indexOf(r)>=3?'待續訂':'上架中'}<p>${money(+r.price)} 起／${escape(r.unit)} · 至 ${escape(r.until)}</p>
     <button data-cloud="edit" data-id="${i}">編輯</button> <button class="secondary" data-cloud="remove" data-id="${i}">下架移除</button></div>`).join('')}
     <div class="guide-actions"><button data-action="newDraft">新增單項或套裝</button>${linkButton('received','查看客戶詢問')}</div></div>`
