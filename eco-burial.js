@@ -1,5 +1,5 @@
-// eco-burial.js - 各縣市環保葬選項，統一用「樹葬」，沒有木葬
-// 資料來源：內政部《我國實施環保葬法之地點及執行成效》114年12月統計，費用與場次以各管理機關最新公告為準
+// eco-burial.js - 全台環保葬方式及園區查詢
+// 地點彙整自內政部《我國實施環保葬法之地點及執行成效》（114年12月）；政策與費用以最新政府公告為準。
 const ECO_METHODS = {
   tree:   { label: "樹葬", desc: "公墓內，骨灰埋入土中，上方植樹或埋在樹根周圍，不立碑、不造墳" },
   flower: { label: "花葬", desc: "做法同樹葬，上方種花。花葬園區比樹葬少，需先確認該園區當下有無開放" },
@@ -36,27 +36,44 @@ const ECO_COUNTIES = [
 function renderEcoBurial() {
   const countySel = document.getElementById("ecoCounty");
   const methodSel = document.getElementById("ecoMethod");
+  const keyword = document.getElementById("ecoKeyword");
   const box = document.getElementById("ecoResults");
-  if (!countySel || !methodSel || !box) return;
-  if (!countySel.options.length) {
-    countySel.innerHTML = '<option value="all">全部縣市</option>' + ECO_COUNTIES.map(c => `<option value="${c.county}">${c.county}</option>`).join("");
-    methodSel.innerHTML = '<option value="all">全部葬法</option>' + Object.entries(ECO_METHODS).map(([k, v]) => `<option value="${k}">${v.label}</option>`).join("");
-    countySel.onchange = methodSel.onchange = renderEcoBurial;
+  const count = document.getElementById("ecoCount");
+  if (!countySel || !methodSel || !keyword || !box) return;
+  if (!countySel.dataset.ready) {
+    countySel.innerHTML = '<option value="all">全台灣</option>' + ECO_COUNTIES.map(c => `<option value="${c.county}">${c.county}</option>`).join("");
+    methodSel.innerHTML = '<option value="all">所有葬法</option>' + Object.entries(ECO_METHODS).map(([k, v]) => `<option value="${k}">${v.label}</option>`).join("");
+    countySel.dataset.ready = 'true';
+    countySel.addEventListener('change', renderEcoBurial);
+    methodSel.addEventListener('change', renderEcoBurial);
+    keyword.addEventListener('input', renderEcoBurial);
   }
+  const term = keyword.value.trim().toLocaleLowerCase();
   const list = ECO_COUNTIES.filter(c =>
     (countySel.value === "all" || c.county === countySel.value) &&
-    (methodSel.value === "all" || c.methods.includes(methodSel.value))
+    (methodSel.value === "all" || c.methods.includes(methodSel.value)) &&
+    (!term || [c.county, c.sites.join(' '), c.fee, c.note].join(' ').toLocaleLowerCase().includes(term))
   );
-  if (!list.length) { box.innerHTML = "<p>這個組合目前沒有公辦選項，請改選其他縣市或葬法，或洽當地殯葬管理單位確認。</p>"; return; }
-  box.innerHTML = list.map(c => `
-    <article style="border:1px solid #ddd;border-radius:12px;padding:14px;margin:12px 0">
-      <h3 style="margin:0 0 8px">${c.county}</h3>
-      <p style="margin:0 0 8px">${c.methods.map(m => `<span style="display:inline-block;background:#eef6ee;border-radius:999px;padding:2px 10px;margin:0 4px 4px 0;font-size:13px">${ECO_METHODS[m].label}</span>`).join("")}</p>
-      <p style="margin:0 0 6px"><b>園區：</b>${c.sites.join("；")}</p>
-      <p style="margin:0 0 6px"><b>費用：</b>${c.fee}</p>
-      <p style="margin:0"><b>提醒：</b>${c.note}</p>
-    </article>`).join("");
-  const m = methodSel.value !== "all" ? ECO_METHODS[methodSel.value] : null;
-  if (m) box.insertAdjacentHTML("afterbegin", `<p style="background:#f7f7f7;padding:10px;border-radius:8px"><b>${m.label}：</b>${m.desc}</p>`);
+  if (count) count.textContent = `找到 ${list.length} 個縣市／地區選項`;
+  if (!list.length) {
+    box.innerHTML = '<p class="eco-empty">沒有符合條件的資料。可清除關鍵字，或改選其他葬法／縣市。</p>';
+    return;
+  }
+  box.innerHTML = list.map(c => {
+    const tags = c.methods.map(m => `<span class="eco-tag">${ECO_METHODS[m].label}</span>`).join('');
+    const places = c.sites.map(site => {
+      const phoneMatch = site.match(/(?:0\d{1,2}|0\d{3})[-\d#]+/);
+      const phone = phoneMatch ? phoneMatch[0] : '';
+      const title = phone ? site.replace(phone, '').trim() : site;
+      const map = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.county + ' ' + site)}`;
+      return `<li><span>${title}</span>${phone ? ` <a href="tel:${phone.replace(/[^\d+]/g, '')}">${phone}</a>` : ''} <a href="${map}" target="_blank" rel="noopener noreferrer">地圖</a></li>`;
+    }).join('');
+    return `<article class="eco-card"><div class="eco-card-head"><div><p class="eco-kicker">${c.county}</p><h3>${c.county}環保葬選項</h3></div><div class="eco-tags">${tags}</div></div>
+      <p class="eco-label"><b>可洽詢葬法</b></p><p class="eco-method-note">${methodSel.value !== 'all' ? ECO_METHODS[methodSel.value].desc : '實際可申辦方式依各園區及管理機關公告為準。'}</p>
+      <p class="eco-label"><b>${methodSel.value === 'sea' ? '縣內環保葬園區（非海葬出海點）' : '園區與聯絡方式'}</b></p><ul class="eco-sites">${places}</ul>
+      <p><b>費用／補助概況：</b>${c.fee}</p><p><b>申辦提醒：</b>${c.note}${methodSel.value === 'sea' ? ' 海葬出海港口、梯次及申請資格請向縣市殯葬管理機關確認。' : ''}</p>
+      <a class="eco-official" href="https://mort.moi.gov.tw/#/GreenFuneral/?type=3" target="_blank" rel="noopener noreferrer">前往內政部全國殯葬資訊入口網查最新資料</a></article>`;
+  }).join('');
 }
-document.addEventListener("DOMContentLoaded", renderEcoBurial);
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', renderEcoBurial);
+else renderEcoBurial();

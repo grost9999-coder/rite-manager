@@ -29,7 +29,7 @@ function start(){
   return {panel,click,change,input,submit,get,context};
 }
 
-let u=start(); for(let page of ['my','desk','coop','pets','admin','services','vendor','plan','sent','received','rites','home']){u.click({page});console.log(page,u.panel.innerHTML.length)}
+let u=start(); for(let page of ['my','desk','coop','pets','admin','services','vendor','plan','sent','received','rites','eco','home']){u.click({page});console.log(page,u.panel.innerHTML.length);if(page==='eco')assert(u.panel.innerHTML.includes('id="ecoMethod"')&&u.panel.innerHTML.includes('id="ecoCounty"')&&u.panel.innerHTML.includes('id="ecoKeyword"'))}
 u.click({page:'rates'});
 const counties=[...u.panel.innerHTML.split('id="guideCounty">')[1].split('</select>')[0].matchAll(/<option[^>]*>([^<]+)</g)].map(m=>m[1]);
 assert.equal(new Set(counties).size,22);
