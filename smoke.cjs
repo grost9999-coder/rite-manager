@@ -74,6 +74,13 @@ function start(){
 }
 
 let u=start(); for(let page of ['my','desk','coop','pets','admin','services','vendor','plan','sent','received','rites','eco','home']){u.click({page});console.log(page,u.panel.innerHTML.length);if(page==='eco')assert(u.panel.innerHTML.includes('id="ecoMethod"')&&u.panel.innerHTML.includes('id="ecoCounty"')&&u.panel.innerHTML.includes('id="ecoKeyword"'))}
+u.click({page:'pets'});
+assert(u.panel.innerHTML.includes('寵愛天堂'));
+u.change({id:'areaFilter',value:'臺南市'});
+u.change({id:'typeFilter',value:'套裝'});
+const petRows=u.get('guideView#petDirectory').innerHTML;
+assert(petRows.includes('寵愛天堂')&&petRows.includes('一品寵物禮儀')&&petRows.includes('tel:0937678350')&&!petRows.includes('翡翠森林'));
+assert(!html.includes('showLinkHelp'));
 u.click({page:'rites'});
 const prices=u.get('guideView#riteResults').innerHTML;
 assert.equal(prices.split('<details class="price-detail">').length-1,15);
@@ -107,6 +114,8 @@ for(const value of counties){
  const rows=u.get('guideView#towerContent').innerHTML;
  assert(rows.includes(value)&&!rows.includes('href="undefined"'),value);
  if(value==='嘉義縣')for(const tel of ['052891650','052892336'])assert(rows.includes('tel:'+tel));
+ if(value==='嘉義縣')for(const v of ['23,000～33,000','Apple 地圖','tel:053755584','開啟原始資料','開啟園區網站','開啟收費依據'])assert(rows.includes(v),v);
+ if(value==='臺中市')assert(rows.includes('骨灰 · 40,000元'));
  if(value==='新竹縣')for(const fragment of ['tel:035881311','tel:035873180','tel:035851001','20,000～37,000','200,000','成功段77地號','Google 地圖'])assert(rows.includes(fragment),fragment);
  for(const [,tel] of rows.matchAll(/href="tel:([^"]+)"/g))assert(/^0[0-9]{8,9}$/.test(tel));
  if(value==='嘉義市')assert(rows.includes('歷史紀錄 · 非即時餘位'));
