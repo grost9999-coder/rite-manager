@@ -146,6 +146,14 @@ body{padding-bottom:calc(94px + env(safe-area-inset-bottom))}html{scroll-padding
 @media(max-height:540px){#packageDialog[open]{display:block}.pkgScroll{overflow:visible}}
 .market{margin:14px 0;overflow-wrap:anywhere}.market p{white-space:pre-line}.market summary{color:var(--forest);padding:10px 0;cursor:pointer}.market>strong{font-size:1.25em;color:var(--bronze)}.guide-body :disabled{opacity:.65}.market form label{display:block;margin:10px 0}
 .eco-options{grid-column:1/-1}.eco-options button{min-height:44px}.eco-results .eco-card{min-width:0;overflow-wrap:anywhere}.eco-finder{margin:8px 0;padding:14px}.eco-finder .guide-actions{gap:7px}.eco-card summary{cursor:pointer;min-height:40px;color:#315d48}
+.place-actions{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.place-actions a,.park-info a{display:inline-flex;align-items:center;min-height:46px;padding:8px 12px;background:#e6efe7;border-radius:12px;color:#245340;font-weight:600;text-decoration:none}
+.place-actions a[href^="tel:"]{background:#305c4e;color:white}
+.park-info details,.place-share{border-top:1px solid #dce1d6;padding:0;overflow-wrap:anywhere}
+.park-info summary,.place-share summary{padding:13px 2px;min-height:46px;color:#31594b;cursor:pointer}
+.park-info details[open],.place-share[open]{padding-bottom:14px}
+.park-info small{overflow-wrap:anywhere}.place-share summary{font-size:15px}
+.park-address a,.eco-card a{display:inline-block;padding:9px 0}
 </style></head>
 <body>
 <a class="skip-link" href="#guideView">跳到內容</a>
@@ -729,27 +737,15 @@ for(const [county,area,name,phone,address,key,note,rows,query,fee] of directory)
 
   const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
   const money = amount => 'NT$' + Math.round(amount).toLocaleString('zh-TW');
-  function showLinkHelp(a){
-    const href=a.getAttribute('href');
-    if(!/^(https?:\/\/|tel:)/i.test(href))return;
-    const phone=href.startsWith('tel:');
-    document.getElementById('linkHelp')?.remove();
-    const box=document.createElement('aside');
-    box.id='linkHelp';
-    box.style.cssText='position:fixed;z-index:99999;bottom:calc(84px + env(safe-area-inset-bottom));left:4%;right:4%;max-width:500px;margin:auto;padding:15px;background:#fffdf6;color:#243c30;border:1px solid #bad0bd;box-shadow:0 6px 24px #1233;border-radius:15px';
-    box.innerHTML='<b>'+(phone?'未出現撥號畫面？可複製到電話鍵盤。':'未開啟？可複製網址到 Safari。')+'</b><input readonly aria-label="連結內容" style="display:block;width:100%;margin:8px 0;font-size:16px"><button type="button">複製</button> <button type="button" class="secondary">關閉</button>';
-    const input=box.querySelector('input');
-    input.value=phone?href.slice(4):href;
-    const [copy,close]=box.querySelectorAll('button');
-    copy.onclick=async()=>{input.select();try{await navigator.clipboard.writeText(input.value);copy.textContent='已複製'}catch{copy.textContent='請長按欄位複製'}};
-    close.onclick=()=>box.remove();
-    document.body.append(box)
+  function sharePlace(name,phone,query,map){
+    const text=[name,phone,query,map].filter(Boolean).join('\n');
+    return '<details class="place-share"><summary>分享或複製場館資訊</summary><p style="white-space:pre-line;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text">'+escape(text)+'</p><div class="guide-actions">'+(typeof navigator!=='undefined'&&navigator.share?'<button type="button" data-send-place="share">系統分享</button>':'')+'<button type="button" class="secondary" data-send-place="copy">複製資訊</button></div><small role="status"></small></details>';
   }
   const dial=value=>{
     const n=String(value||'').split(/[#*轉、,分]/)[0].replace(/\D/g,'');
     return /^0\d{8,9}$/.test(n)?'<a href="tel:'+n+'">撥打 '+escape(value)+'</a>':escape(value)
   };
-  const url = (href, name) => `<a href="${escape(href)}" target="_top" rel="noopener noreferrer">${name}</a>`;
+  const url = (href, name) => `<a href="${escape(href)}" rel="external noreferrer">${name}</a>`;
   const mark = enabled => enabled ? ' checked' : '';
   const option = (value, selected) => `<option${value === selected ? ' selected' : ''}>${escape(value)}</option>`;
   const num = (name, label, value='', max=1000000000000) => `<label>${label}<input name="${name}" type="number" min="0" max="${max}" step="1" value="${escape(value)}"></label>`;
@@ -1588,7 +1584,7 @@ const override = {pilot:displayPilot,lookup,order,reviews,
     desk:()=>`<h2>業者專區</h2><details><summary>免費刊登與訂閱說明</summary><section class="guide-summary"><h3>業者：免費入駐，讓有需求的家庭找到你</h3><p>免費註冊可刊登 3 筆方案並接收站內詢問；訂閱方案將以增加刊登額度為主，不保證成交。平台收款尚未開通；未來訂閱金流方向依指定採 App Store。Apple Developer／App Store Connect 商品與原生 iOS App 尚未設定，目前尚不能收款。</p><div class="guide-actions">${linkButton('vendor','業者免費註冊／刊登')}${linkButton('desk','業者接案工作台')}</div></section></details><div class="paths">${tiles([['vendor','我的店家與刊登','註冊、編輯方案與訂閱'],['received','接案訊息','回覆詢問、更新進度'],['coop','同業合作','找禮儀師、花藝或司儀'],['sent','我發出的詢問','查看合作回覆']])}</div><div id="remote">讀取店家資料中…</div>`,
     admin:()=>'<h2>平台管理</h2><div id="remote">正在確認權限…</div>'+linkButton('my','回到我的'),
     towers: () => `<h2>塔位與園區</h2>
-      <p>先找園區，再向館方確認今天可申請的櫃位。</p>
+      <p>點開園區介紹、規費與條件、資料來源即可在此閱讀。<small class="asof">若內建預覽無法開啟地圖、外站或電話，請用 Safari 開啟本頁。版本 17</small></p>
       <div class="guide-grid">
         <label>設施所在縣市<select id="towerCounty">${regions.map(row=>option(row[0],towerCounty)).join('')}</select></label>
         <label>鄉鎮市區<select id="district"><option value="">全區</option>${[...new Set(parks.filter(p=>!p.service&&p.county===towerCounty).map(p=>p.area))].sort((a,b)=>a.localeCompare(b,'zh-TW')).map(a=>option(a,district)).join('')}</select></label><label>櫃位類別<select id="towerType">${['全部',...towerTypes].map(type=>option(type,towerType)).join('')}</select></label>
@@ -1656,6 +1652,45 @@ const override = {pilot:displayPilot,lookup,order,reviews,
       <div class="park-tables">${matches.map(p=>towerCard(p)).join('')}</div>
       ${!matches.length && (towerKeyword || district || onlyCount || towerType!=='全部') ? '<p>沒有符合篩選條件的已收錄資料。<button data-action="resetPark">清除本縣市篩選</button></p>' : ''}`;
   }
+  function parkInfo(p,info){
+    let fees=p.fees, cost=info, intro='', condition='';
+    if(p.area==='鹿草鄉'&&['懷親館','懷恩堂'].includes(p.name)){
+      fees='https://www.lucao-fp.gov.tw/03/P03S01.aspx';
+      if(p.name==='懷親館'){
+        intro='第二納骨堂共四層，一樓有祭拜大廳，館內設有個人、雙人骨灰位、骨骸位及神主牌位。';
+        cost='個人骨灰櫃含管理費，本鄉 23,000～33,000 元、外鄉 46,000～66,000 元。雙人櫃含管理費，本鄉 46,000～66,000 元、外鄉 92,000～132,000 元。';
+        condition='以個人櫃為例，本鄉第 1、9 層合計 23,000 元，第 2、3、7、8 層 28,000 元，第 4、5、6 層 33,000 元。外鄉各為兩倍。';
+      }else{
+        intro='骨骸櫃依樓層收費，與懷親館的個人骨灰櫃不同。';
+        cost='骨骸櫃一至三樓，本鄉依序 8,000、16,000、15,000 元。外鄉依序 16,000、32,000、30,000 元。';
+      }
+    }else if(p.county==='新竹市'&&p.name==='新竹市納骨堂'){
+      fees='https://dep-hcfaa.hccg.gov.tw/userfiles/77b/files/%E6%96%B0%E7%AB%B9%E5%B8%82%E6%AE%AF%E8%91%AC%E8%A8%AD%E6%96%BD%E4%BD%BF%E7%94%A8%E8%A6%8F%E8%B2%BB%E6%A8%99%E6%BA%96114.pdf#page=1';
+      intro='華嚴堂、通天堂的骨灰與骨骸分開計費，選位可能另收費用。';
+      cost='114 年 8 月表列每位骨灰 12,000／36,000／96,000 元，骨骸 25,000／75,000／200,000 元，依序為市籍、外地親屬優惠、外縣市。';
+      condition='市籍一般指亡者在新竹市連續設籍滿半年。「本外」指亡者非市籍，申請人為配偶或二親等內直系血親，且在本市連續設籍滿兩年，或自死亡日前回推已連續設籍滿半年。';
+    }else if(p.county==='臺中市'){
+      const k=p.name==='太平生命紀念館'?'太平區太平生命紀念館':p.area==='太平區'&&p.name.includes('懷恩堂')?'太平區懷恩堂':p.name==='梧棲區納骨塔'?'梧棲區':'';
+      if(k){
+        cost='表列基價（歷史參考） '+tcDetails[k].join('、')+'。';
+        condition='死亡時在該塔所在里設籍滿一年或選樑柱下方櫃位，可能適用減免。申請前確認戶籍及櫃位條件。';
+        intro=p.area==='太平區'?'山田路 15 號是太平生命紀念館，17 號是懷恩堂，兩處共用聯絡電話。':'依樓層、骨灰或骨骸別分列費用。';
+      }
+    }
+    const types=[...new Set(p.rows.map(r=>r[1]))].map(escape).join('、');
+    const overview=escape(intro)||(types?'名錄列有'+types+'。':escape(p.note||p.label||'場館資料'));
+    const source=(href,title)=>{
+      if(!/^https?:\/\//i.test(href||''))return '';
+      const host=href.split('/')[2];
+      return '<p>'+url(href,title)+'<small class="asof">'+escape(host)+'</small></p>';
+    };
+    const data=source(p.source,p.query?'開啟數量公告':'開啟原始資料')+source(p.query,'查樓層空位')+source(p.ref,p.ref===feeRefs.hsaddr?'地址名錄（111 年）':'聯絡名錄');
+    return '<div class="park-info">'+
+      '<details><summary>園區介紹</summary><p>'+escape(p.name)+' · '+escape(p.county+p.area)+'</p><p>'+overview+'</p>'+(p.album?source(p.album,'開啟園區網站'):p.label==='私立納骨設施'?source(p.source,'開啟園區官網'):'')+'</details>'+
+      '<details><summary>規費與條件</summary>'+(cost?'<p>'+escape(cost)+'</p><small class="asof">查閱 115/12/16 · 請向場館確認現行收費</small>':p.price?'<p>歷史參考 · '+escape(p.price[1])+'。'+escape(p.price[2])+'</p>':'<p>尚未取得此館的個別收費表。可先查看同縣市公立規費，私立園區另行報價。</p>')+
+      (condition?'<p>'+escape(condition)+'</p>':'')+source(fees,'開啟收費依據')+'<button class="secondary" type="button" data-park-fee="'+escape(p.county)+'">查看'+escape(p.county)+'規費</button></details>'+
+      (data?'<details><summary>查資料來源</summary><p>'+escape(p.name)+' · '+escape(p.label||'場館資料')+'</p>'+data+'</details>':'')+'</div>'
+  }
   function towerCard(park,all=false) {
     let info='';
     if(park.county==='新竹縣'){
@@ -1675,16 +1710,18 @@ const override = {pilot:displayPilot,lookup,order,reviews,
 
     const rows=park.rows.filter(row=>all||towerType==='全部' || row[1]===towerType);
     return `<article class="park-card"><span class="guide-tag">${all?escape(park.county)+' · ':''}${escape(park.area)}　${park.label||'場館資料'}</span><h3>${escape(park.name)}</h3>
-      <p>${url(mapURL,escape(park.address||park.name)+' ↗ Google 地圖')}</p>${info?'<p>'+info+'<small class="asof">公開表列 · 查閱 115/12/16，地圖為搜尋結果</small></p>':''}
+      <p class="park-address">${url(mapURL,escape(park.address&&!park.address.includes('地號')?query:park.address||park.name))}</p>
+      <div class="place-actions">${url(mapURL,'Google 地圖')}${url('https://maps.apple.com/?q='+encodeURIComponent(query),'Apple 地圖')}${dial(park.phone)}</div>
       ${park.verifiedContact?'<p class="guide-muted">地址與電話已核對園區官網 · 115/12/15</p>':''}
       ${rows.length ? `<details><summary>歷史紀錄 · 非即時餘位</summary><p class="snapshot-date">${park.county==="新北市"&&!/^(新莊|中和)/.test(park.name)?"既有快照，待逐筆複核":park.checked||stamp}｜${park.date==='來源未標示餘量日期' ? park.date : '官方統計日 · '+escape(park.date)}</p>
         <table aria-label="${escape(park.name)}櫃位概況"><thead><tr><th scope="col">樓層／區域</th><th scope="col">類別</th><th scope="col">${park.county==='臺南市'?'剩餘':park.unsold||park.query?'未售':'未使用'}</th></tr></thead>
         <tbody>${rows.map(([floor,type,left])=>`<tr><td>${escape(floor)}</td><td>${escape(type)}</td><td>${typeof left==='number'?left.toLocaleString('zh-TW'):escape(left)}</td></tr>`).join('')}</tbody></table></details>` : ''}
       ${!park.service&&!rows.length?'<p class="guide-muted">餘量未核實，請洽管理單位。</p>':''}
-      ${feeRows.filter(r=>r[0]===park.county&&r[5]&&!park.service&&park.name.includes(r[5])).map(feeCard).join('')}${park.price?'<details><summary>歷史價格 · 待複核</summary>'+park.price[1]+'<br>'+park.price[2]+'</details>':''}
-      ${park.note ? '<p>'+escape(park.note)+'</p>' : ''}
-      <div class="source-links">${url(park.source,park.label==='私立納骨設施'?'園區官網與導覽':park.query?'數量公告':'查資料來源')}${park.query?url(park.query,'樓層空位查詢'):''}${park.ref?url(park.ref,park.ref===feeRefs.hsaddr?'地址名錄（111 年）':'聯絡名錄'):''}${park.album&&park.album!==park.source?url(park.album,'園區介紹'):''}${park.fees ? url(park.fees,'規費與條件') : ''}
-      ${dial(park.phone)}</div></article>`;
+      ${park.note?'<p>'+escape(park.note)+'</p>':''}
+      ${parkInfo(park,info)}
+      ${park.name==='新竹市納骨堂'?'':feeRows.filter(r=>r[0]===park.county&&r[5]&&!park.service&&park.name.includes(r[5])).map(feeCard).join('')}
+      ${sharePlace(park.name,park.phone,park.address||query,mapURL)}
+    </article>`;
   }
   function offerTerms(d){
     const expired=d.until&&d.until<taipeiToday();
@@ -1726,20 +1763,56 @@ const override = {pilot:displayPilot,lookup,order,reviews,
    const paths=['M3 10L12 3L21 10V21H15V14H9V21H3Z','M17 17L22 22M18 10A8 8 0 1 1 2 10A8 8 0 1 1 18 10','M5 3H19V21H5ZM8 9H16M8 14H14','M3 4H21V17H10L5 21V17H3ZM8 10H16','M16 7A4 4 0 1 1 8 7A4 4 0 1 1 16 7M4 21Q4 14 12 14T20 21'];
    return '<nav class="dock" aria-label="分頁">'+rows.map(([k,t],i)=>`<button data-page="${k}" aria-pressed="${k===active}"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="${paths[team?[0,2,3,1,4][i]:i]}"/></svg>${t}</button>`).join('')+'</nav>'
   }
+  const petSources=[
+    ['寵愛天堂','0937-678-350','https://furbabyparadise.tw/','臺南市 嘉義市 嘉義縣'],
+    ['一品寵物禮儀','0903-390852','https://www.yipin-pet.com.tw/','嘉義市 臺南市'],
+    ['翡翠森林寵物天堂臺中','0800-520-820','https://feerietc.com/','臺中市'],
+    ['嘉義大學附設動物醫院','06-590-7766','https://website.ncyu.edu.tw/ncyuvh/Contents?nodeId=47296','嘉義市'],
+    ['懷恩寵物安樂園','02-2609-3133','https://petparadise.com.tw/contactus','臺北市 新北市 桃園市 基隆市'],
+    ['寵物天堂','','https://pet-burial.sed.tw/pet-funeral.html','臺南市'],
+    ...[['臺南市','四方寵物','06-2147099'],['臺南市','寶貝天堂','0960-501-081'],['高雄市','後來福務所','07-3707111'],['新竹市','愛的寵物天堂','03-5297230'],['臺北市','康寧寵物禮儀','02-26641826'],['新北市','邱媽媽生命美學','0920-812-871'],['臺中市','寵兒安樂園','04-22712425']].map(([c,n,t])=>[n,t,'https://www.money101.com.tw/blog/%E5%AF%B5%E7%89%A9%E7%A6%AE%E5%84%80',c]),
+    ['花蓮縣公立流浪犬中途之家','03-8421452','https://www.apatw.org/node/565','花蓮縣'],
+    ['臺東縣公立寵物中途之家','089-310479','https://www.apatw.org/node/565','臺東縣']
+  ];
+  const petPlans=[
+    [0,'套裝','團體火化或水化','1,000 元起','含到府接送、聽經與樹葬。1 公斤以下 1,000 元、1～5 公斤 1,500 元、6～10 公斤 1,800 元、11～20 公斤 2,000 元、21～30 公斤 3,000 元、31～40 公斤 4,000 元。'],
+    [0,'套裝','個別火化或水化','3,000 元起','含接送、祈福、磨粉及大眾樹葬，可先談骨灰帶回。1 公斤以下 3,000 元、1～10 公斤 3,500 元、11～20 公斤 4,000 元、21～30 公斤 5,000 元、31～40 公斤 6,000 元。超過 40 公斤每 10 公斤加 1,500 元。'],
+    [1,'套裝','個別火化與接體','3,000 元起','未滿 1 公斤 3,000 元、1～10 公斤 3,500 元、11～20 公斤 4,000 元、21～30 公斤 5,000 元、31～40 公斤 6,000 元。官網列免費專人接體，先確認範圍及晉塔費。'],
+    [1,'套裝','團體火化與接體','1,200 元起','未滿 1 公斤 1,200 元、1～5 公斤 1,500 元、6～10 公斤 1,800 元、11～20 公斤 2,000 元。嘉義市及臺南新化有列聯絡地址，先問接送區域。'],
+    [0,'單項','冰存加時','超過 7 日每天 100 元','配合該業者接體後前七日免費，屬附加項目。接體服務為早上 7 點到次日凌晨 1 點。'],
+    [5,'單項','水晶玻璃骨灰甕','每組 1,000 元','新化園區公開選配價格，另有淨身美容、安息儀式與追思法會，是否能單買請先確認。'],
+    [2,'套裝','個別火化與告別','小型特寵 2,500 元起','1 公斤以下優惠僅限指定小動物。一般 3 公斤以下 3,000 元，5 公斤以下 3,500 元，10 公斤以下 4,500 元。含淨身、告別及五天冰存，磨粉另計 500 元。'],
+    [2,'套裝','團體火化與灑葬','小型特寵 1,200 元起','指定小動物 1 公斤以下 1,200 元，一般 5 公斤以下 1,500 元，10 公斤以下 1,800 元。晚上七點後接體加 300 元。'],
+    [3,'單項','院方團體火化','院方表列 1 公斤 1,000 元','1～5 公斤 1,500 元，5～10 公斤 1,800 元。下方電話是院方列出的配合廠商三子寵物天堂樂園。'],
+    [4,'單項','火化預約','電話詢價','園區位於新北市林口區大水湳路 69 號，開放時間 09:00～17:00，請先預約。'],
+    ...petSources.slice(6).map((s,i)=>[i+6,'名錄',i>=7?'公立焚化諮詢':'寵物禮儀諮詢','電話確認','第三方歷史名錄，營業狀態與收費尚未複核。請先確認服務範圍與受理條件。'])
+  ];
+  function petResults(){
+    const list=petPlans.filter(([i,k,t,v,d])=>(!filterCounty||petSources[i][3].includes(filterCounty))&&(!filterType||filterType===k)&&filterWord.trim().split(/\s+/).every(w=>norm([petSources[i][0],petSources[i][3],t,k,v,d].join(' ')).includes(norm(w.replaceAll('集體','團體').replaceAll('單獨','個別')))));
+    return '<h3>公開資料 · '+list.length+' 筆</h3>'+(list.length?list.map(([i,k,t,v,d])=>{
+      const [name,phone,href,areas]=petSources[i];
+      return '<article class="rules-card"><small>'+areas+' · '+k+'</small><h3>'+t+'</h3><b>'+v+'</b><p>'+name+'</p><details><summary>查看內容與計價</summary><p>'+d+'</p><small>查閱 115/12/16 · 體重分界、超重及夜間接送另確認</small></details><div class="place-actions">'+dial(phone)+url(href,'查看來源')+'</div></article>'
+    }).join(''):'<p>尚未收錄符合條件的公開資料，當地仍可能有服務。</p><button data-action="petReset">查看全部公開資料</button>')
+  }
   function servicesPage(){
    return `<h2>${active==='pets'?'毛孩生命紀念':active==='coop'?'同業合作':'找業者與方案'}</h2>
    ${active==='pets'?'<div class="guide-summary">先確認希望個別或集體火化、是否取回骨灰。詢價時說明毛孩體重、接送區域與時段，問清楚紀念品能否另選。</div>':active==='coop'?'<p>選擇合作對象，傳送日期、地點與需求。收到回覆後再確認接案。</p>':'<div class="guide-actions">'+linkButton('rates','查公立規費')+linkButton('rules','簽約提醒')+'</div>'}
    ${active==='services'?'<p class="guide-summary">民眾免費瀏覽與比較。登入後可免費發送詢問、查看業者回覆；報價由業者自填，請依自身需求比較，不必購買不需要的項目。</p>':''}
-   <p>身分與起價由業者自填，尚未查驗。現有可查詢到的價格提供給您參考，實際費用與服務內容請與業者溝通確認。</p>
+   <p>${active==='pets'?'公開價目與平台刊登分開列示，收錄不代表合作或認證。':'身分與起價由業者自填，尚未查驗。'}現有可查詢到的價格提供給您參考，實際費用與服務內容請與業者溝通確認。</p>
    <div class="guide-grid"><label>服務地區<select id="areaFilter"><option value="">全部縣市</option>${regions.map(([n])=>option(n,filterCounty)).join('')}</select></label>
-   <label>服務類型<select id="typeFilter"><option value="">全部類型</option>${['單項','套裝'].map(n=>option(n,filterType)).join('')}</select></label>
+   <label>服務類型<select id="typeFilter"><option value="">全部類型</option>${(active==='pets'?['單項','套裝','名錄']:['單項','套裝']).map(n=>option(n,filterType)).join('')}</select></label>
    <label>搜尋業者或服務<input type="search" id="wordFilter" value="${escape(filterWord)}" placeholder="可搜尋專長、地點或名稱"></label></div>
+   ${active==='pets'?'<div id="petDirectory">'+petResults()+'</div><h3>平台刊登 · 可在站內詢問</h3>':''}
    <div class="guide-actions">${linkButton('sent','我的詢問')}</div>
    <div id="remote">載入中…</div>
    ${active==='services'?'<details class="guide-rite"><summary>其他詢價管道 · 嘉義服務據點</summary><p>據點整理自官網，不代表推薦或合作。</p>'+contactDirectory()+'</details>':''}
    <p>可先問「基本價含哪些數量與人力？哪些需另付？能否先提供含稅書面報價？」</p>`
   }
   function displayMarket(){
+    if(active==='pets'){
+      const out=panel.querySelector('#petDirectory');
+      if(out)out.innerHTML=petResults();
+    }
     const dest=panel.querySelector('#remote');if(!dest)return;
     const rows=market.filter(x=>(!filterCounty||x.county===filterCounty)&&(!filterType||x.kind===filterType)&&filterWord.trim().split(/\s+/).every(w=>norm([x.title,x.category,x.name,x.area,x.includes,x.method,x.county].join(' ')).toLowerCase().includes(norm(w).toLowerCase())));
     dest.innerHTML=`<p role="status">${rows.length} 筆刊登 · 依上架時間排列${limited?'（僅載入最新 1,000 筆）':''}</p>`+(rows.length?rows.map(x=>`
@@ -1755,7 +1828,7 @@ const override = {pilot:displayPilot,lookup,order,reviews,
     <label>聯絡方式（只用站內訊息可留白）<input name="contact" maxlength="100" placeholder="回電請填電話，或留 LINE ID"></label>
     <label><input type="checkbox" name="allow"> 同意提供所填聯絡方式給 ${escape(x.name)}</label>
     <p>只傳給這筆刊登的業者。請勿填身分證、病歷或逝者個資。可於「我的詢問」查看回覆或刪除，訊息保留 90 天。</p>
-    <button>傳送詢問給此業者</button><p role="status"></p></form></details></article>`).join(''):'<p class="guide-summary">目前沒有符合的刊登。請調整條件或稍後再看。'+(active==='services'?linkButton('lookup','全台查詢'):'')+'</p>');
+    <button>傳送詢問給此業者</button><p role="status"></p></form></details></article>`).join(''):'<p class="guide-summary">平台暫無符合的刊登，當地仍可能有其他服務。'+(active==='services'?linkButton('lookup','全台查詢'):'')+'</p>');
   }
   function vendorDesk(data){
    merchant=data.account;paid=data.pro;ownListings=data.items;
@@ -1968,10 +2041,21 @@ function closePackage(){
     panel.scrollIntoView({block:'start'});
   }
   panel.addEventListener('click', event=>{
-    const anchor=event.target.closest('a[href]');if(anchor?.getAttribute){showLinkHelp(anchor);return}
+    if(event.target.closest('a[href]')?.getAttribute)return;
     const button = event.target.closest('button');
     if (!button) return;
     const d = button.dataset;
+    if(d.action==='petReset'){filterCounty=filterType=filterWord='';render();return}
+    if(d.parkFee){county=d.parkFee;changePage('rates');return}
+    if(d.sendPlace){
+      const root=button.closest('details'),text=root.querySelector('p').textContent,status=root.querySelector('small');
+      const fail=e=>{if(e.name!=='AbortError')status.textContent='可長按上方文字選取。'};
+      try{
+        if(d.sendPlace==='share')navigator.share({text}).catch(fail);
+        else navigator.clipboard.writeText(text).then(()=>status.textContent='已複製場館資訊').catch(fail)
+      }catch(e){fail(e)}
+      return
+    }
     if(d.cloud){cloudAction(button,d);return}
     if(d.pilot){pilotAction(d.pilot,Number(d.i));return}
     if(d.page==='pilot'){pilot.tab=Number(d.start||0);pilotNote=''}
@@ -2148,6 +2232,7 @@ function closePackage(){
   panel.addEventListener('error',event=>{
     if (event.target.matches('img')) event.target.hidden=true;
   },true);
+  if(typeof location!=='undefined'&&['#towers','#pets','#rates','#rites'].includes(location.hash))active=location.hash.slice(1);
   render();
 })();
 </script>
@@ -2227,7 +2312,7 @@ function renderEcoBurial(initial){
  const matched=ecoAll.filter(r=>(c==='all'||r.county===c)&&(m==='all'||r.ways.includes(m))&&
   (!q||ecoNorm([r.county,r.name,r.address,r.phone,...r.ways.map(w=>ECO_METHODS[w][0])].join(' ')).includes(q)));
  const available=[...new Set(matched.map(x=>x.county))];
- const link=(href,title)=>'<a target="_top" rel="noopener noreferrer" href="'+ecoEscape(href)+'">'+title+'</a>';
+ const link=(href,title)=>'<a rel="external noreferrer" href="'+ecoEscape(href)+'">'+title+'</a>';
  const action=(key,title)=>'<button class="secondary" type="button" data-eco="'+key+'">'+ecoEscape(title)+'</button>';
  const summary=wood?ECO_METHODS.wood[1]:methods?methods[1]:'';
  const picks=c==='all'&&m==='all'&&!q?'':c==='all'?available.map(v=>action('county',v)).join(''):[...new Set(ecoAll.filter(r=>r.county===c).flatMap(r=>r.ways))].map(k=>action(k,ECO_METHODS[k][0])).join('');
@@ -2237,7 +2322,7 @@ function renderEcoBurial(initial){
   const area=r.kind==='area',sea=r.method==='sea';
   const phone=r.phone?.split(/[#*轉、, ]/)[0].replace(/-/g,'');
   const tel=/^0\d{8,9}$/.test(phone)?'<a href="tel:'+phone+'">'+ecoEscape(r.phone)+'</a>':ecoEscape(r.phone);
-  const map=r.address?link('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(r.address.includes('地號')?r.county+' '+r.name:r.address),ecoEscape(r.address)+' ↗ Google 地圖'):'';
+  const map=r.address?link('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(r.address.includes('地號')?r.county+' '+r.name:r.address),ecoEscape(r.address)+' · Google 地圖'):'';
   const note=area?'政府列有此服務，請洽當地公所確認受理園區。':r.note||'';
   const choose=r.ways.filter(k=>m==='all'||m===k).map(k=>'<button class="secondary" data-eco="site" data-place="'+r.county+'" data-id="'+(r.id||"")+'" data-way="'+k+'">記入規劃 · '+ECO_METHODS[k][0]+'</button>').join('');
   return '<article class="eco-card" '+(area?'data-area="true"':'data-eco-id="'+r.id+'"')+'><small>'+ecoEscape(r.county)+' · '+r.ways.map(k=>ECO_METHODS[k][0]).join('、')+(area?' · 地區資訊':sea?' · 申辦窗口':'')+'</small><h3>'+ecoEscape(r.name)+'</h3>'+
