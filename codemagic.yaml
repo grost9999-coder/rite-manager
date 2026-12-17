@@ -20,7 +20,7 @@ workflows:
       node: "22"
       ios_signing:
         distribution_type: app_store
-        bundle_identifier: com.hanben.ritemanager
+        bundle_identifier: com.hanpenhuang.yuanmanrite
     scripts:
       - name: Test guide and build signed IPA
         script: bash ios-native/build.sh testflight
