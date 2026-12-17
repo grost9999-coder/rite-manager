@@ -57,7 +57,7 @@ function downloadVendor(){
 section('function downloadVendor()', '  const xie=',downloadVendor.toString()+'\n');
 edit('data-top="vendor">業者專區','data-top="manager">業者工作台');
 edit('data-page="vendor">我是業者 · 製作報價','data-page="manager">我是業者 · 生命禮儀管理師');
-edit('<h2>業者專區</h2>','<button data-page="manager" class="secondary">‹ 回工作台</button><h2>報價範本</h2>');
+edit('<h2>業者專區</h2>','<button data-page="manager" class="secondary">‹ 回工作台</button><h2>報價範本</h2><button data-job="quick">＋ 條列報價</button>');
 edit('  function render() {',fs.readFileSync('ios-native/manager.js','utf8')+'\n  function render() {');
 edit('    const d = button.dataset;', '    const d = button.dataset;\n    if(d.job)return business.click(d.job,d.ref);');
 edit("    if(['register','send','respond']", "    if(e.target.dataset.form==='job')return business.submit(e.target.dataset.kind,value);\n    if(['register','send','respond']");
@@ -69,6 +69,17 @@ edit('  function bottomBar(){',`  function bottomBar(){
 edit('</head>',`<style>
 #guideView .dock.biznav button{min-height:44px;align-items:center}
 #guideView .dock.biznav{grid-template-columns:repeat(4,minmax(0,1fr))}
+.bill details{background:#fffefa;border:1px solid #dedfd4;border-radius:14px;margin:9px 0;scroll-margin-top:86px}
+.bill summary{cursor:pointer;padding:14px 12px;color:#315c4d;font-weight:700}
+.bill summary small{float:right;font-weight:500}
+.billitem{padding:9px 12px;border-top:1px solid #e6e7dd;display:grid;align-items:center;grid-template-columns:minmax(0,1fr) 75px 20px;gap:6px;line-height:1.45}
+.billitem input{text-align:center;scroll-margin:100px 0}
+.billitem label{grid-column:1/-1}
+.billitem.chosen{background:#eef4eb}
+.billitem:last-child{border-radius:0 0 14px 14px}
+.billtotal{position:sticky;top:env(safe-area-inset-top,0px);z-index:2;display:flex;align-items:center;background:#2e594d;color:#fff6d9;justify-content:space-between;gap:6px;padding:10px 12px;border-radius:13px;font-variant-numeric:tabular-nums;font-weight:700}
+#guideView .billtotal button{background:#fff7e5;color:#294f45;white-space:nowrap;padding:9px 12px;border:0;min-height:44px}
+.jobs .bill .jr button{padding:8px 5px;font-size:14px}
 .jobs{overflow-wrap:anywhere}
 .jobs .jr{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:12px 0}
 .jobs .jr button{flex:1 1 auto;min-height:44px;padding:9px 10px}
