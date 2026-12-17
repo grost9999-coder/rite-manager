@@ -122,7 +122,17 @@ for(const value of counties){
 }
 assert(!html.includes('.pdf2'));
 console.log('PASS 22 counties, cost and tower views, contact links and historical data');
-(async()=>{
+if(process.argv[2]==='ios-native/Guide.html'){
+ const mobile=start();
+ for(const page of ['services','pets','home','plan','towers','lookup']){
+   mobile.click({page});
+   assert(!mobile.panel.innerHTML.includes('id="remote"'),page);
+   if(page==='services')assert(mobile.panel.innerHTML.includes('嘉義服務據點'));
+ }
+ assert(html.includes('messageHandlers.sharePlan.postMessage'));
+ assert(html.includes('messageHandlers.printGuide.postMessage'));
+ console.log('PASS mobile visitor pages and native bridge markup');
+}else (async()=>{
  const a=start(),requests=[];
  a.context.fetch=async (path,opts)=>{
   if(opts.body)requests.push(JSON.parse(opts.body));
