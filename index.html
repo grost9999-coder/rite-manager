@@ -179,7 +179,7 @@ body{padding-bottom:calc(94px + env(safe-area-inset-bottom))}html{scroll-padding
 <div class="eco-filters">
 <label>安葬方式<select id="ecoMethod" aria-label="選擇葬法"></select></label>
 <label>縣市<select id="ecoCounty" aria-label="選擇縣市"></select></label>
-<label class="eco-search">園區／地區關鍵字<input id="ecoKeyword" type="search" placeholder="例如 中埔、海葬、木葬" autocomplete="off"></label>
+<label class="eco-search">園區／地區關鍵字<input id="ecoKeyword" type="search" placeholder="例如 中埔、海葬、土葬" autocomplete="off"></label>
 </div>
 <p id="ecoCount" class="eco-count" aria-live="polite"></p>
 <div id="ecoResults" class="eco-results" aria-live="polite"></div>
@@ -780,7 +780,7 @@ for(const [county,area,name,phone,address,key,note,rows,query,fee] of directory)
       ${[['rites','禮儀教育','查看每一項禮儀的含義、可行選擇與要問的費用。'],['eco','全台環保葬查詢','依葬法、縣市及園區關鍵字，找附近安置選項。'],['plan','我的預算','從初階、中階或高階開始，逐項保留、刪除或自行新增。'],['rates','各縣市公立規費','查場館來源、記錄已確認的收費，帶入自己的預算。'],['tax','合法節稅與傳承','依年度試算遺產稅，檢查贈與、既有保單與扣除文件。']].map(([id,title,desc])=>`<article><h3>${title}</h3><p>${desc}</p>${linkButton(id,'開啟'+title)}</article>`).join('')}</div>`,
     eco: () => `<section class="eco-finder" aria-labelledby="ecoTitle"><h2 id="ecoTitle">各縣市安葬方式</h2>
       <p class="eco-intro">選縣市看有哪些方式，或選葬法查全台。地區資訊請再確認受理園區。</p>
-      <div class="eco-filters"><label>安葬方式<select id="ecoMethod" aria-label="選擇葬法"></select></label><label>縣市<select id="ecoCounty" aria-label="選擇縣市"></select></label><label class="eco-search">園區／地區關鍵字<input id="ecoKeyword" type="search" placeholder="例如 中埔、海葬、木葬" autocomplete="off"></label></div>
+      <div class="eco-filters"><label>安葬方式<select id="ecoMethod" aria-label="選擇葬法"></select></label><label>縣市<select id="ecoCounty" aria-label="選擇縣市"></select></label><label class="eco-search">園區／地區關鍵字<input id="ecoKeyword" type="search" placeholder="例如 中埔、海葬、土葬" autocomplete="off"></label></div>
       <p id="ecoCount" class="eco-count" aria-live="polite"></p><div id="ecoResults" class="eco-results" aria-live="polite"></div>
       <aside class="eco-disclaimer">整理日 115/12/16 · 內政部 114 年 12 月名錄及地方公告。請先確認開放狀態、資格、場次與費用。<br><a href="https://www.gov.tw/News_Content_26_666371" target="_blank" rel="noopener noreferrer">政府環保葬說明</a></aside><div class="guide-actions">${linkButton('towers','查塔位與園區')}${linkButton('plan','我的規劃')}</div></section>`,
     rites: () => `<h2>禮儀教育</h2><p>每項都可以依意願調整。先看費用包含什麼，再決定是否需要。</p>
@@ -1577,7 +1577,7 @@ const override = {pilot:displayPilot,lookup,order,reviews,
     home: () => `<div class="welcome"><small>台灣身後事指南 · 民眾免費查詢</small><h2>一步一步，慢慢來</h2><p>先處理眼前的事，其他安排可以和家人慢慢討論。</p>
 <div class="guide-actions"><button data-page="steps">家人剛離世</button><button data-page="plan">我想提前規劃</button></div></div>
 <div class="paths">${tiles([['rites','禮儀知識','看懂儀式與費用'],['services','尋找服務','查業者方案與起價'],['towers','塔位與園區','查設施與聯絡方式'],['pets','毛孩生命紀念','接送、告別與紀念']])}</div>
-<div class="guide-actions"><button data-page="eco">各縣市葬法 · 樹葬、花葬、海葬</button></div>
+<div class="guide-actions"><button data-page="eco">各縣市葬法 · 土葬、樹葬、海葬</button></div>
 <div class="guide-actions">${linkButton('rates','查各縣市公立規費')}${linkButton('lookup','全台殯葬查詢')}</div>`,
     pets:servicesPage,coop:servicesPage,
     my:()=>`<h2>我的</h2><section class="guide-summary"><h3>民眾：免費開始，重要資訊帶著走</h3><p>先查設施、規費與服務內容；登入後傳送詢問、查看業者回覆。規劃草稿先保存在目前裝置。</p><div class="guide-actions"><a href="/signin-with-chatgpt?return_to=%2F">免費登入並詢問業者</a>${linkButton('plan','開始我的規劃')}</div></section><div class="paths">${tiles([['plan','我的規劃','安排與預算'],['sent','我的詢問','查看回覆'],['reviews','服務筆記','本機評價草稿'],['order','訃聞草稿','預覽與交期'],['rates','公立規費','依場館查詢'],['rules','契約提醒','簽約前確認'],['tax','稅務與傳承','申報資訊'],['lookup','全台查詢','設施與業者']])}</div><h3>服務提供者</h3>${linkButton('desk','進入業者專區')} <span id="remote"></span>`,
@@ -2251,7 +2251,7 @@ const ECO_METHODS={
  scatter:['灑葬','在指定陸地葬區依管理單位規定安放或撒放骨灰。'],
  plant:['植存','將處理過的骨灰安放在政府劃定的公墓外綠地。'],
  wall:['壁葬','將骨灰罐安放於牆面櫃位。申請前先確認期限及管理費。'],
- wood:['木葬（釐清方式）','政府彙整表未單列「木葬」。希望在樹下安放骨灰，可選樹葬。若指木棺入土，請向公墓確認土葬規定。']
+ burial:['土葬','將遺體入棺後安葬於墓地。樹葬則是安放處理後的骨灰。先確認公墓是否開放新葬、設籍資格、墓基尺寸與使用期限。詢價時分開問墓基、挖掘、造墓和管理費。']
 };
 const ecoRefs=[
  ['臺北市','flower','陽明山第一公墓・臻善園','tree-02'],
@@ -2308,15 +2308,15 @@ function renderEcoBurial(initial){
  }
  if(counties.includes(initial)){place.value=initial;method.value='all';word.value=''}
  const c=place.value||'all',m=method.value||'all',q=ecoNorm(word.value||'');
- const methods=ECO_METHODS[m],wood=m==='wood'||q==='木葬';
+ const methods=ECO_METHODS[m],burial=m==='burial'||(m==='all'&&['木葬','木棺','土葬','木棺土葬'].includes(q));
  const matched=ecoAll.filter(r=>(c==='all'||r.county===c)&&(m==='all'||r.ways.includes(m))&&
   (!q||ecoNorm([r.county,r.name,r.address,r.phone,...r.ways.map(w=>ECO_METHODS[w][0])].join(' ')).includes(q)));
  const available=[...new Set(matched.map(x=>x.county))];
  const link=(href,title)=>'<a rel="external noreferrer" href="'+ecoEscape(href)+'">'+title+'</a>';
  const action=(key,title)=>'<button class="secondary" type="button" data-eco="'+key+'">'+ecoEscape(title)+'</button>';
- const summary=wood?ECO_METHODS.wood[1]:methods?methods[1]:'';
+ const summary=burial?ECO_METHODS.burial[1]:methods?methods[1]:'';
  const picks=c==='all'&&m==='all'&&!q?'':c==='all'?available.map(v=>action('county',v)).join(''):[...new Set(ecoAll.filter(r=>r.county===c).flatMap(r=>r.ways))].map(k=>action(k,ECO_METHODS[k][0])).join('');
- count.textContent=wood?'木葬的兩種可能意思':c==='all'?'查到 '+available.length+' 個縣市，點縣市縮小範圍':c+' · '+matched.length+' 筆相關資料';
+ count.textContent=burial?(c==='all'?'全台':ecoEscape(c))+' · 土葬申請與費用說明':c==='all'?'查到 '+available.length+' 個縣市，點縣市縮小範圍':c+' · '+matched.length+' 筆相關資料';
  const pickPlan=c!=='all'&&methods?action('allCounty','全台找同類'):'';
  const details=matched.map(r=>{
   const area=r.kind==='area',sea=r.method==='sea';
@@ -2329,8 +2329,11 @@ function renderEcoBurial(initial){
     (r.address?'<p>'+map+'</p>':'')+(globalThis.ecoSiteRate?.(r)||'')+(tel?'<p>'+tel+'</p>':'')+(note?'<p>'+ecoEscape(note)+'</p>':'')+
     '<details><summary>查來源與規劃</summary>'+(r.sourceDate?'名錄 '+ecoEscape(r.sourceDate)+'　':'')+link(r.sourceUrl,'政府資料')+(r.extra?'　'+link(r.extra,'補充公告'):'')+'<div class="guide-actions">'+choose+'</div></details></article>'
  }).join('');
- box.innerHTML='<div class="eco-options">'+(summary?'<p>'+summary+'</p>':'')+'<div class="guide-actions">'+(wood?action('tree','查看樹葬')+action('coffin','記下木棺土葬意願'):picks)+pickPlan+action('reset','清除篩選')+'</div></div>'+
- (wood?'':c==='all'&&m==='all'&&!q?'<details class="eco-options"><summary>展開全台名錄</summary><div class="eco-results">'+details+'</div></details>':details||'<p>尚未查到相符公告。可改查全台，或直接洽公所確認。</p>');
+ const burialInfo=(c==='all'||c==='嘉義縣')&&(!q||['木葬','木棺','木棺土葬'].includes(q)||'嘉義縣太保市善德紀念園區公墓土葬'.includes(q))
+  ?'<div class="eco-options"><h3>嘉義縣太保市 · 善德紀念園區</h3><p>墓基埋葬須提出申請，繳費並取得許可後再安葬。可用墓基與費用請向太保市公所確認。</p><div class="guide-actions">'+link('https://tbstmp.cyhg.gov.tw/03/P03S02.aspx?OP=4','墓基申請流程')+link('tel:053711106','太保市公所 05-3711106')+'</div></div>'
+  :'<p>尚未收錄符合條件的土葬墓地。可向墓地所在地的鄉鎮市區公所詢問新葬申請。</p>';
+ box.innerHTML='<div class="eco-options">'+(summary?'<p>'+summary+'</p>':'')+'<div class="guide-actions">'+(burial?action('tree','查看樹葬')+action('coffin','記下土葬意願'):picks)+pickPlan+action('reset','清除篩選')+'</div></div>'+
+ (burial?burialInfo:c==='all'&&m==='all'&&!q?'<details class="eco-options"><summary>展開全台名錄</summary><div class="eco-results">'+details+'</div></details>':details||'<p>尚未查到相符公告。可改查全台，或直接洽公所確認。</p>');
  box.onclick=e=>{
   const button=e.target.closest('button[data-eco]');if(!button)return;
   const {eco,id,way,place:locationName}=button.dataset;
@@ -2340,7 +2343,7 @@ function renderEcoBurial(initial){
   else if(ECO_METHODS[eco]){method.value=eco;word.value=''}
   else {
    const site=ecoAll.find(r=>r.id&&r.id===id&&r.kind==='facility');
-   const label=eco==='coffin'?'木棺土葬（先洽公墓確認）':ECO_METHODS[way||m][0];
+   const label=eco==='coffin'?'土葬（先洽公墓確認）':ECO_METHODS[way||m][0];
    const chosen=site?.county||locationName||(c==='all'?'':c);
    box.dispatchEvent(new CustomEvent('ecoChoice',{bubbles:true,detail:[chosen,label,site?.name].filter(Boolean).join(' · ')}));return
   }
