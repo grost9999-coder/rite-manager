@@ -14,7 +14,7 @@ workflows:
     name: Rite Manager - TestFlight
     instance_type: mac_mini_m2
     integrations:
-      app_store_connect: RiteManager
+      app_store_connect: Codemagic-ClearPocket
     environment:
       xcode: latest
       node: "22"
