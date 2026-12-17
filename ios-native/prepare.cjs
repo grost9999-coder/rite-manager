@@ -55,6 +55,40 @@ function downloadVendor(){
  window.webkit.messageHandlers.sharePlan.postMessage(lines.filter(Boolean).join('\n'));
 }
 section('function downloadVendor()', '  const xie=',downloadVendor.toString()+'\n');
+edit('data-top="vendor">業者專區','data-top="manager">業者工作台');
+edit('data-page="vendor">我是業者 · 製作報價','data-page="manager">我是業者 · 生命禮儀管理師');
+edit('<h2>業者專區</h2>','<button data-page="manager" class="secondary">‹ 回工作台</button><h2>報價範本</h2>');
+edit('  function render() {',fs.readFileSync('ios-native/manager.js','utf8')+'\n  function render() {');
+edit('    const d = button.dataset;', '    const d = button.dataset;\n    if(d.job)return business.click(d.job,d.ref);');
+edit("    if(['register','send','respond']", "    if(e.target.dataset.form==='job')return business.submit(e.target.dataset.kind,value);\n    if(['register','send','respond']");
+edit('    if(active!==next){market=[];', "    if(next!=='manager')business.reset();\n    if(active!==next){market=[];");
+edit('清單、業者方案與評價','清單、業者案件、收支、行程、方案與評價');
+edit("    panel.scrollIntoView({block:'start'});","    if(next==='manager')globalThis.scrollTo?.({top:0,behavior:'instant'});else panel.scrollIntoView({block:'start'});");
+edit('  function bottomBar(){',`  function bottomBar(){
+   if(active==='manager'||active==='vendor')return '<nav class="dock biznav"><button data-job="desk">工作台</button><button data-job="calendar">行程</button><button data-page="vendor">報價範本</button><button data-page="home">民眾首頁</button></nav>';`);
+edit('</head>',`<style>
+#guideView .dock.biznav button{min-height:44px;align-items:center}
+#guideView .dock.biznav{grid-template-columns:repeat(4,minmax(0,1fr))}
+.jobs{overflow-wrap:anywhere}
+.jobs .jr{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:12px 0}
+.jobs .jr button{flex:1 1 auto;min-height:44px;padding:9px 10px}
+.jobs .filters button{font-size:14px;padding:7px}
+.jobs article{border:1px solid #e2ded4;border-radius:16px;padding:12px 15px;background:#fffcf6;margin:14px 0}
+.jobs .tag{padding:4px 11px;border-radius:20px;color:#395e50;background:#e5efe7}
+.jobs .tag+.tag{color:#834723;background:#f8e8d8}
+.jobs .jhero{color:#fcfaf0;background:radial-gradient(ellipse at 100% 0%,#658979,#2b534a 78%);border-radius:19px;padding:18px 17px;margin:15px 0;font-size:15px}
+.jobs .jhero strong{display:block;font-size:clamp(22px,6vw,32px);color:#fff3cf;margin:4px 0;font-variant-numeric:tabular-nums}
+.jobs .jhero hr{border:0;border-top:1px solid #ffffff44;margin:13px 0}
+.jobs .jhero .jr{margin:0}
+.jobs .jhero button{background:#ffffff14;color:white;border:1px solid #ffffff55}
+.jobs .warn{color:#9c3b23}
+.jobs label{margin:10px 0}
+.jobs input{min-width:0;max-width:100%}
+main:has(.jobs) .tools{display:none}
+main:has(.jobs){padding-top:10px}
+main:has(.jobs) .guide-body{padding:10px 4px;background:transparent;border:none}
+.jobs h2{font-size:27px}
+</style></head>`);
 for(const m of s.matchAll(/<script>([\s\S]*?)<\/script>/g))new vm.Script(m[1]);
 for(const key of ['petResults()','sharePlan','printGuide','tel:','maps.apple.com','Google 地圖'])assert(s.includes(key));
 fs.writeFileSync('ios-native/Guide.html',s);
