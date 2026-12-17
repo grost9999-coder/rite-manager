@@ -10,7 +10,7 @@ const ECO_METHODS={
  scatter:['灑葬','在指定陸地葬區依管理單位規定安放或撒放骨灰。'],
  plant:['植存','將處理過的骨灰安放在政府劃定的公墓外綠地。'],
  wall:['壁葬','將骨灰罐安放於牆面櫃位。申請前先確認期限及管理費。'],
- wood:['木葬（釐清方式）','政府彙整表未單列「木葬」。希望在樹下安放骨灰，可選樹葬。若指木棺入土，請向公墓確認土葬規定。']
+ burial:['土葬','將遺體入棺後安葬於墓地。樹葬則是安放處理後的骨灰。先確認公墓是否開放新葬、設籍資格、墓基尺寸與使用期限。詢價時分開問墓基、挖掘、造墓和管理費。']
 };
 const ecoRefs=[
  ['臺北市','flower','陽明山第一公墓・臻善園','tree-02'],
@@ -67,15 +67,15 @@ function renderEcoBurial(initial){
  }
  if(counties.includes(initial)){place.value=initial;method.value='all';word.value=''}
  const c=place.value||'all',m=method.value||'all',q=ecoNorm(word.value||'');
- const methods=ECO_METHODS[m],wood=m==='wood'||q==='木葬';
+ const methods=ECO_METHODS[m],burial=m==='burial'||(m==='all'&&['木葬','木棺','土葬','木棺土葬'].includes(q));
  const matched=ecoAll.filter(r=>(c==='all'||r.county===c)&&(m==='all'||r.ways.includes(m))&&
   (!q||ecoNorm([r.county,r.name,r.address,r.phone,...r.ways.map(w=>ECO_METHODS[w][0])].join(' ')).includes(q)));
  const available=[...new Set(matched.map(x=>x.county))];
  const link=(href,title)=>'<a rel="external noreferrer" href="'+ecoEscape(href)+'">'+title+'</a>';
  const action=(key,title)=>'<button class="secondary" type="button" data-eco="'+key+'">'+ecoEscape(title)+'</button>';
- const summary=wood?ECO_METHODS.wood[1]:methods?methods[1]:'';
+ const summary=burial?ECO_METHODS.burial[1]:methods?methods[1]:'';
  const picks=c==='all'&&m==='all'&&!q?'':c==='all'?available.map(v=>action('county',v)).join(''):[...new Set(ecoAll.filter(r=>r.county===c).flatMap(r=>r.ways))].map(k=>action(k,ECO_METHODS[k][0])).join('');
- count.textContent=wood?'木葬的兩種可能意思':c==='all'?'查到 '+available.length+' 個縣市，點縣市縮小範圍':c+' · '+matched.length+' 筆相關資料';
+ count.textContent=burial?(c==='all'?'全台':ecoEscape(c))+' · 土葬申請與費用說明':c==='all'?'查到 '+available.length+' 個縣市，點縣市縮小範圍':c+' · '+matched.length+' 筆相關資料';
  const pickPlan=c!=='all'&&methods?action('allCounty','全台找同類'):'';
  const details=matched.map(r=>{
   const area=r.kind==='area',sea=r.method==='sea';
@@ -88,8 +88,11 @@ function renderEcoBurial(initial){
     (r.address?'<p>'+map+'</p>':'')+(globalThis.ecoSiteRate?.(r)||'')+(tel?'<p>'+tel+'</p>':'')+(note?'<p>'+ecoEscape(note)+'</p>':'')+
     '<details><summary>查來源與規劃</summary>'+(r.sourceDate?'名錄 '+ecoEscape(r.sourceDate)+'　':'')+link(r.sourceUrl,'政府資料')+(r.extra?'　'+link(r.extra,'補充公告'):'')+'<div class="guide-actions">'+choose+'</div></details></article>'
  }).join('');
- box.innerHTML='<div class="eco-options">'+(summary?'<p>'+summary+'</p>':'')+'<div class="guide-actions">'+(wood?action('tree','查看樹葬')+action('coffin','記下木棺土葬意願'):picks)+pickPlan+action('reset','清除篩選')+'</div></div>'+
- (wood?'':c==='all'&&m==='all'&&!q?'<details class="eco-options"><summary>展開全台名錄</summary><div class="eco-results">'+details+'</div></details>':details||'<p>尚未查到相符公告。可改查全台，或直接洽公所確認。</p>');
+ const burialInfo=(c==='all'||c==='嘉義縣')&&(!q||['木葬','木棺','木棺土葬'].includes(q)||'嘉義縣太保市善德紀念園區公墓土葬'.includes(q))
+  ?'<div class="eco-options"><h3>嘉義縣太保市 · 善德紀念園區</h3><p>墓基埋葬須提出申請，繳費並取得許可後再安葬。可用墓基與費用請向太保市公所確認。</p><div class="guide-actions">'+link('https://tbstmp.cyhg.gov.tw/03/P03S02.aspx?OP=4','墓基申請流程')+link('tel:053711106','太保市公所 05-3711106')+'</div></div>'
+  :'<p>尚未收錄符合條件的土葬墓地。可向墓地所在地的鄉鎮市區公所詢問新葬申請。</p>';
+ box.innerHTML='<div class="eco-options">'+(summary?'<p>'+summary+'</p>':'')+'<div class="guide-actions">'+(burial?action('tree','查看樹葬')+action('coffin','記下土葬意願'):picks)+pickPlan+action('reset','清除篩選')+'</div></div>'+
+ (burial?burialInfo:c==='all'&&m==='all'&&!q?'<details class="eco-options"><summary>展開全台名錄</summary><div class="eco-results">'+details+'</div></details>':details||'<p>尚未查到相符公告。可改查全台，或直接洽公所確認。</p>');
  box.onclick=e=>{
   const button=e.target.closest('button[data-eco]');if(!button)return;
   const {eco,id,way,place:locationName}=button.dataset;
@@ -99,7 +102,7 @@ function renderEcoBurial(initial){
   else if(ECO_METHODS[eco]){method.value=eco;word.value=''}
   else {
    const site=ecoAll.find(r=>r.id&&r.id===id&&r.kind==='facility');
-   const label=eco==='coffin'?'木棺土葬（先洽公墓確認）':ECO_METHODS[way||m][0];
+   const label=eco==='coffin'?'土葬（先洽公墓確認）':ECO_METHODS[way||m][0];
    const chosen=site?.county||locationName||(c==='all'?'':c);
    box.dispatchEvent(new CustomEvent('ecoChoice',{bubbles:true,detail:[chosen,label,site?.name].filter(Boolean).join(' · ')}));return
   }
