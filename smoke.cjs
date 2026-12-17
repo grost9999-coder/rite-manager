@@ -182,6 +182,15 @@ if(process.argv[2]==='ios-native/Guide.html'){
  job('desk');job('filter','due');assert(!screen().includes('嘉義 A01'));
  job('desk');job('open',findRef('open'));mobile.context.confirm=()=>true;job('delete');job('start');
  assert(!screen().includes('嘉義 A01'));
+ job('quick');
+ const rates=Object.fromEntries([...screen().matchAll(/name="(rate\d+)" value="(\d*)"/g)].map(([,k,v])=>[k,v]));
+ assert.equal(Object.keys(rates).length,58);
+ enter('lines',{...rates,qty1:'1',qty2:'2'});job('share');
+ assert(shared.includes('3,000')&&shared.includes('750')&&!shared.includes('靈車'));
+ job('lines');enter('lines',{...rates,rate2:'800',qty2:'3',remember:'on'});job('share');
+ assert(shared.includes('2,400'));job('quick');assert(screen().includes('name="rate2" value="800"'));
+ job('desk');job('open',findRef('open'));job('delete');
+ console.log('PASS grouped quantity quotes and remembered prices');
  console.log('PASS local business dashboard, receipts, costs, schedule, restart and selective sharing');
  assert(html.includes('messageHandlers.sharePlan.postMessage'));
  assert(html.includes('messageHandlers.printGuide.postMessage'));
