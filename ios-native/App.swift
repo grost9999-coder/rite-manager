@@ -30,7 +30,7 @@ final class GuideController: UIViewController, WKNavigationDelegate, WKUIDelegat
         web.uiDelegate = self
         web.navigationDelegate = self
         web.scrollView.contentInsetAdjustmentBehavior = .never
-        for key in ["sharePlan", "printGuide"] {
+        for key in ["sharePlan", "printGuide", "exportQuote"] {
             web.configuration.userContentController.add(self, name: key)
         }
         reloadGuide()
@@ -79,7 +79,53 @@ final class GuideController: UIViewController, WKNavigationDelegate, WKUIDelegat
         guard message.frameInfo.isMainFrame, message.webView === web,
               web.url?.path == guide.path, presentedViewController == nil else { return }
         let rect = CGRect(x: view.bounds.midX, y: view.bounds.midY, width: 1, height: 1)
-        if message.name == "printGuide" {
+        if message.name == "exportQuote" {
+            guard let payload = message.body as? [String: Any],
+                  let format = payload["format"] as? String, ["jpg", "pdf"].contains(format),
+                  let pages = payload["pages"] as? [String], !pages.isEmpty, pages.count <= 60 else {
+                unavailable("報價頁數過多或格式有誤，請分單輸出。")
+                return
+            }
+            let fm = FileManager.default
+            let folder = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+            do {
+                try fm.createDirectory(at: folder, withIntermediateDirectories: true)
+                var files = [URL]()
+                if format == "pdf" {
+                    let url = folder.appendingPathComponent("服務報價單.pdf")
+                    let bounds = CGRect(x: 0, y: 0, width: 595, height: 842)
+                    var invalid = false
+                    try UIGraphicsPDFRenderer(bounds: bounds).writePDF(to: url) { context in
+                        for page in pages {
+                            autoreleasepool {
+                                guard let data = Data(base64Encoded: page), let image = UIImage(data: data)
+                                else { invalid = true; return }
+                                context.beginPage()
+                                image.draw(in: bounds)
+                            }
+                        }
+                    }
+                    if invalid { throw CocoaError(.fileReadCorruptFile) }
+                    files.append(url)
+                } else {
+                    for (i,page) in pages.enumerated() {
+                        guard let data = Data(base64Encoded: page), UIImage(data: data) != nil
+                        else { throw CocoaError(.fileReadCorruptFile) }
+                        let url = folder.appendingPathComponent(String(format: "服務報價單-%02d.jpg", i+1))
+                        try data.write(to: url, options: .atomic)
+                        files.append(url)
+                    }
+                }
+                let sheet = UIActivityViewController(activityItems: files, applicationActivities: nil)
+                sheet.popoverPresentationController?.sourceView = view
+                sheet.popoverPresentationController?.sourceRect = rect
+                sheet.completionWithItemsHandler = { _, _, _, _ in try? FileManager.default.removeItem(at: folder) }
+                present(sheet, animated: true)
+            } catch {
+                try? fm.removeItem(at: folder)
+                unavailable("輸出失敗，請確認裝置儲存空間。")
+            }
+        } else if message.name == "printGuide" {
             let printer = UIPrintInteractionController.shared
             printer.printFormatter = web.viewPrintFormatter()
             printer.present(from: rect, in: view, animated: true, completionHandler: nil)
