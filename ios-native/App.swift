@@ -1,6 +1,7 @@
 import SwiftUI
 import WebKit
 import UIKit
+import Vision
 
 @main
 struct RiteManagerApp: App {
@@ -30,7 +31,7 @@ final class GuideController: UIViewController, WKNavigationDelegate, WKUIDelegat
         web.uiDelegate = self
         web.navigationDelegate = self
         web.scrollView.contentInsetAdjustmentBehavior = .never
-        for key in ["sharePlan", "printGuide", "exportQuote"] {
+        for key in ["sharePlan", "printGuide", "exportQuote", "readQuote"] {
             web.configuration.userContentController.add(self, name: key)
         }
         reloadGuide()
@@ -79,6 +80,45 @@ final class GuideController: UIViewController, WKNavigationDelegate, WKUIDelegat
         guard message.frameInfo.isMainFrame, message.webView === web,
               web.url?.path == guide.path, presentedViewController == nil else { return }
         let rect = CGRect(x: view.bounds.midX, y: view.bounds.midY, width: 1, height: 1)
+        if message.name == "readQuote" {
+            guard let payload = message.body as? [String: String],
+                  let key = payload["key"], let raw = payload["image"],
+                  raw.count < 16000000, let data = Data(base64Encoded: raw) else {
+                unavailable("照片無法讀取，請改用較小的圖片。")
+                return
+            }
+            DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+                let request = VNRecognizeTextRequest()
+                request.recognitionLevel = .accurate
+                request.recognitionLanguages = ["zh-Hant", "en-US"]
+                request.usesLanguageCorrection = true
+                var lines: [String] = []
+                do {
+                    try VNImageRequestHandler(data: data, options: [:]).perform([request])
+                    let items = (request.results ?? []).sorted { $0.boundingBox.midY > $1.boundingBox.midY }
+                    var groups: [[VNRecognizedTextObservation]] = []
+                    for item in items {
+                        if let anchor = groups.last?.first,
+                           abs(anchor.boundingBox.midY - item.boundingBox.midY) < 0.55 * max(anchor.boundingBox.height, item.boundingBox.height) {
+                            let index = groups.count - 1
+                            groups[index].append(item)
+                        } else {
+                            groups.append([item])
+                        }
+                    }
+                    lines = groups.map { group in
+                        group.sorted { $0.boundingBox.minX < $1.boundingBox.minX }
+                            .compactMap { $0.topCandidates(1).first?.string }.joined(separator: " ")
+                    }
+                } catch { lines = [] }
+                let result = lines
+                DispatchQueue.main.async { [weak self] in
+                    guard let self = self, self.web.url?.path == self.guide.path else { return }
+                    self.web.callAsyncJavaScript("window.quoteScan?.(key, lines)", arguments: ["key":key, "lines":result], in: nil, in: .page, completionHandler: nil)
+                }
+            }
+            return
+        }
         if message.name == "exportQuote" {
             guard let payload = message.body as? [String: Any],
                   let format = payload["format"] as? String, ["jpg", "pdf"].contains(format),

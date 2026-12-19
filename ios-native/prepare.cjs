@@ -19,7 +19,7 @@ assert(a>0&&b>a);
 s=s.slice(0,a)+'\n   <div id="petDirectory">$'+'{petResults()}</div>\n'+s.slice(b);
 edit("    if(active!==next){market=[];", "    if(['desk','admin','received','sent','coop','pilot','reviews'].includes(next))next='services';\n    if(active!==next){market=[];");
 edit('若內建預覽無法開啟地圖、外站或電話，請用 Safari 開啟本頁。版本 17','地圖和外部網站需要網路。');
-edit("if(d.action==='print')globalThis.print?.();","if(d.action==='print')window.webkit.messageHandlers.printGuide.postMessage('print');");
+edit("if(d.action==='print')globalThis.print?.();","if(d.action==='print')window.webkit?.messageHandlers?.printGuide?window.webkit.messageHandlers.printGuide.postMessage('print'):window.print();");
 edit('    const download = document.createElement(\'a\');',"    if(window.webkit?.messageHandlers?.sharePlan){window.webkit.messageHandlers.sharePlan.postMessage(lines.join('\\n'));return}\n    const download = document.createElement('a');");
 edit('下載安排與費用清單','分享安排與費用清單');
 edit('列印／存 PDF','列印');
@@ -52,11 +52,12 @@ function downloadVendor(){
  const lines=[d.name+'｜'+d.title,[d.county,d.channel,d.category,d.kind].filter(Boolean).join(' · '),
  money(Number(d.price))+' 起／'+d.unit,d.method,'包含　'+d.includes,'另計　'+d.excludes,...offerTerms(d),
  '聯絡方式　'+d.contact,d.phone,'以上報價供參考，實際費用與服務內容請與業者溝通確認。'];
- window.webkit.messageHandlers.sharePlan.postMessage(lines.filter(Boolean).join('\n'));
+ business.sendText(lines.filter(Boolean).join('\n'));
 }
 section('function downloadVendor()', '  const xie=',downloadVendor.toString()+'\n');
 edit('data-top="vendor">業者專區','data-top="manager">業者工作台');
 edit('data-page="vendor">我是業者 · 製作報價','data-page="manager">我是業者 · 生命禮儀管理師');
+edit('<button class="secondary" data-page="manager">我是業者 · 生命禮儀管理師','<button type="button" data-job="audit">拍照核對報價</button><button class="secondary" data-page="manager">我是業者 · 生命禮儀管理師');
 edit('<h2>業者專區</h2>','<button data-page="manager" class="secondary">‹ 回工作台</button><h2>報價範本</h2><button data-job="quick">＋ 條列報價</button>');
 edit('  function render() {',fs.readFileSync('ios-native/manager.js','utf8')+'\n  function render() {');
 edit('    const d = button.dataset;', '    const d = button.dataset;\n    if(d.job)return business.click(d.job,d.ref);');

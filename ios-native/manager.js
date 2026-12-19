@@ -4,7 +4,8 @@ const business=(()=>{
  const list=()=>state.jobs||[];
  const current=()=>list().find(j=>j.id===id);
  const sum=(j,type)=>j.entries.filter(e=>e.type===type).reduce((a,e)=>a+e.amount,0);
- const balance=j=>j.price-sum(j,'收款');
+ const effective=j=>j.approvedAmount??j.price;
+ const balance=j=>effective(j)-sum(j,'收款');
  const dueFor=j=>j.stage==='洽談中'?0:balance(j);
  const txt=escape;
  const btn=(action,label,ref='',strong=false)=>`<button type="button" class="${strong?'':'secondary'}" data-job="${action}" data-ref="${txt(ref)}">${label}</button>`;
@@ -152,7 +153,7 @@ const business=(()=>{
   }
   if(a==='addLine'){
    const item={name:'新增服務',unit:'式',base:0,group:'自訂服務',rate:null,key:uniqueId()};
-   const d=area.lastElementChild;d.open=true;
+   const d=Array.from(area.children).find(x=>x.querySelector('summary')?.textContent.includes('自訂服務'))||area.lastElementChild;d.open=true;
    d.insertAdjacentHTML('beforeend',lineHTML(item,rows.length));rows=[...rows,item];
    d.lastElementChild.querySelector('[data-fields]').hidden=false;
    const field=f.elements['title'+(rows.length-1)];field.focus();field.select();return;
@@ -199,7 +200,7 @@ const business=(()=>{
   syncQuote(f);
  }
  // Render the same public fields for both formats. Each page is independently shareable.
- function exportQuote(j,format){
+ function exportQuote(j,format,notice=false){
   const canvas=document.createElement('canvas');
   canvas.width=1240;canvas.height=1754;
   const c=canvas.getContext('2d'),pages=[];
@@ -210,21 +211,22 @@ const business=(()=>{
   function begin(){
    c.fillStyle='white';c.fillRect(0,0,1240,1754);
    c.fillStyle='#26584b';c.fillRect(0,0,1240,164);
-   write('服務報價單',76,104,52,true,'#fff9ed');
+   write(notice?'謹　告':'服務報價單',76,104,52,true,'#fff9ed');
    write(taipeiToday(),1164,101,29,false,'#fff9ed','right');y=236;
   }
   function end(){
    c.fillStyle='#d6e2d9';c.fillRect(76,1636,1088,2);
-   write('報價明細  /  新臺幣',76,1695,24);
+   write(notice?'敬致親友':'報價明細  /  新臺幣',76,1695,24);
    write('第 '+(pages.length+1)+' 頁',1164,1695,24,false,'#26584b','right');
    const url=canvas.toDataURL('image/jpeg',0.93);
    if(!url.startsWith('data:image/jpeg;base64,'))throw Error('image');
    pages.push(url.split(',')[1]);
   }
   begin();
-  for(const line of quote(j).split('\n').slice(1)){
+  for(const line of (notice?words(j):outgoing(j)).split('\n').slice(1)){
+   if(notice){c.fillStyle='#28564b';y+=58}
    const heading=line.startsWith('【'),total=/^(報價總額|已標價合計)/.test(line);
-   const size=total?38:heading?32:29;
+   const size=notice?40:total?38:heading?32:29;
    const height=total?83:heading?72:53;
    if(heading||total)y+=18;
    c.font=(total||heading?'600 ':'')+size+'px sans-serif';
@@ -240,12 +242,12 @@ const business=(()=>{
    for(const chunk of wrap){
     if(y>1598){end();begin()}
     if(heading||total){c.fillStyle=total?'#faf1dc':'#e8f1ea';c.fillRect(76,y-size-7,1088,size+21)}
-    write(chunk,94,y,size,total||heading);y+=height;
+    if(notice)write(chunk,620,y,size,false,"#28564b","center");else write(chunk,94,y,size,total||heading);y+=height;
    }
   }
   end();
-  const bridge=window.webkit?.messageHandlers.exportQuote;
-  if(!bridge)throw Error('native');
+  const bridge=window.webkit?.messageHandlers?.exportQuote;
+  if(!bridge)return downloadPages(pages,format);
   bridge.postMessage({format,pages});
  }
  function storeLines(j,v,fail){
@@ -259,9 +261,13 @@ const business=(()=>{
    j={id,name:'報價 '+taipeiToday().slice(5)+' · '+id.slice(-5),service:'中式禮儀服務',area:'',type:'家屬',stage:'洽談中',phone:'',memo:'',entries:[],tasks:[]};
    state.jobs=[j,...list()];
   }
+  if(j.service&&j.price!=null){
+   snapshot(j);
+   if(j.stage!=='洽談中'&&bill.price!==j.price)j.approvedAmount??=j.price;
+  }
   Object.assign(j,{service:v('heading')||j.service,issuer:v('issuer'),pay:v('pay'),comment:v('comment')});
   Object.assign(j,{bill,price:bill.price,details:bill.details});
-  save();go('quote',id,memory?'無法寫入本機，請保留報價。':'已存至案件清單');
+  snapshot(j);save();go('quote',id,memory?'無法寫入本機，請保留報價。':'已存至案件清單');
  }
  function overview(){
   const jobs=list(),open=jobs.filter(j=>!j.closed),due=jobs.filter(j=>dueFor(j)>0);
@@ -269,7 +275,7 @@ const business=(()=>{
   const total=due.reduce((a,j)=>a+balance(j),0);
   const visible=jobs.filter(j=>filter==='all'||(filter==='due'?dueFor(j)>0:filter==='closed'?j.closed:!j.closed));
   return `<div class="jhero"><div>${taipeiToday().replaceAll('-',' / ')}　工作概覽</div><strong>${money(total)}</strong>未收款合計 · ${due.length} 件（不含洽談）<hr>${row(btn('openOnly','進行中 '+open.length)+btn('calendar','今日及逾期 '+today.length))}</div>
-  ${row(btn('quick','＋ 條列報價','',true)+btn('new','新增案件'))}
+  ${row(btn('quick','＋ 條列報價','',true)+btn('new','新增案件')+btn('audit','拍照核對報價'))}
   <h3>案件清單</h3><div class="jr filters">${[['all','全部'],['open','進行中'],['due','未收款'],['closed','已結案']].map(([k,v])=>btn('filter',v,k,k===filter)).join('')}</div>
   ${visible.map(j=>`<article>${row(badge(j.closed?'已結案':j.stage)+badge(j.type))}<h3>${txt(j.name)}</h3>${note([j.service,j.area].filter(Boolean).join(' · '))}${row('<b>'+(j.stage==='洽談中'?'報價 '+money(j.price):balance(j)?'未收 '+money(balance(j)):j.price?'已收清':'尚未計價')+'</b>'+btn('open','查看案件 ›',j.id))}</article>`).join('')||note(jobs.length?'沒有符合條件的案件。':'先新增一件案件，再安排接運、告別式或其他工作。')}
   ${btn('start',state.businessStart?'改回民眾首頁啟動':'將工作台設為啟動首頁')}${note('僅存於本機，沒有雲端備份。請用案件代號，避免輸入身分證字號或病歷。刪除 App 可能遺失紀錄。')}`;
@@ -290,13 +296,147 @@ const business=(()=>{
  function quote(j){
   return ['服務報價單',j.issuer,[j.area,j.service].filter(Boolean).join(' · '),(j.bill?.unknown?'已標價合計 ':'報價總額 ')+money(j.price),j.details,j.pay&&'【付款與期限】',j.pay,j.comment&&'【給家屬的留言】',j.comment,'現有可查詢到的價格提供給您參考，實際費用與服務內容請與業者溝通確認。'].filter(Boolean).join('\n');
  }
+ function snapshot(j){
+  const body=quote(j),history=j.versions??=[];
+  if(history.at(-1)?.body!==body)history.push({body,price:j.price,when:date(),code:uniqueId().replace('-','').slice(-8).toUpperCase()});
+  return history.at(-1)
+ }
+ function outgoing(j){
+  const v=snapshot(j);
+  return v.body.replace('\n','\n第 '+j.versions.length+' 版 · '+v.code+'\n')+'\n\n請核對明細與另計項目，回覆「確認 '+v.code+'」或「修改 '+v.code+' ＋意見」。此為報價核對，簽約另辦。'
+ }
+ function sendText(text){
+  const bridge=window.webkit?.messageHandlers?.sharePlan;
+  if(bridge)return bridge.postMessage(text);
+  const fallback=()=>{const el=panel.querySelector('#msg');el.textContent='請複製以下內容，貼到 LINE 對話。';const box=document.createElement('textarea');box.rows=6;box.readOnly=true;box.value=text;el.append(box);box.focus();box.select();box.scrollIntoView({block:'center'})};
+  if(navigator.share)return navigator.share({text}).catch(e=>{if(e.name!=='AbortError')fallback()});
+  fallback()
+ }
+ function historyPage(j){
+  const v=snapshot(j);
+  return row(btn('open','‹ 返回案件',id)+btn('quote','預覽最新報價'))+'<h3>報價與回覆</h3>'+note('分享後，家屬可直接在 LINE 回覆。請核對對話對象後手動登錄，僅供備忘，未驗證身分。')+
+  form('reply',input('code','目前版本代碼 '+v.code+' · 請填家屬回覆的代碼','','required')+'<label>回覆內容<select name="answer"><option>要求修改</option><option>確認報價</option></select></label>'+input('reply','留言摘要'),'記錄回覆')+
+  j.versions.map((x,i,h)=>'<article><b>第 '+(i+1)+' 版 · '+money(x.price)+'</b> '+badge(i===h.length-1?'目前':'舊版')+note(x.when.replace('T',' ')+' · '+x.code+(i?' · 差額 '+money(x.price-h[i-1].price):''))+(x.replies||[]).map(y=>note(y.when.replace('T',' ')+' '+y.answer+' '+y.msg)).join('')+'<details><summary>完整明細</summary><div style="white-space:pre-wrap">'+txt(x.body)+'</div></details></article>').reverse().join('')
+ }
+ function plusView(j){
+  if(view==='audit')return auditUI();
+  if(!j)return '';
+  if(view==='history')return historyPage(j);
+  if(view==='addon')return '<h3>追加報價</h3>'+note('現有金額 '+money(j.price)+'。另存新版後請再交家屬核對。已承接案件會保留原應收，登錄新版確認後再更新。')+form('addon',input('title','追加項目','','required')+input('qty','數量',1,amount+' min="1"')+input('unit','單位','式','required')+input('rate','單價（元）','',amount+' min="1"')+input('reason','追加原因（家屬可見）','','required'),'產生新版報價');
+  if(view==='notice'){
+   const n=j.notice||{};
+   return '<h3>電子訃聞與行程</h3>'+note('公開內容請先取得家屬同意。內部工作安排不會列入訃聞。')+
+   form('notice',input('person','追思稱謂',n.person,'required placeholder="例如 林府先慈"')+input('when','告別式時間（台灣）',n.when,'type="datetime-local" required')+input('place','會場與地址',n.place,'required')+input('words','家屬心意',n.words||'感謝您的陪伴與關懷。')+input('by','敬告人',n.by||'全體家屬','required')+note('將同步建立前一天確認、提前一小時接待、告別式三筆行程。修改時僅更新尚未手動編輯的未完成行程。'),'產生預覽與行程')
+  }
+  if(view==='card'&&j.notice)return '<article style="text-align:center;padding:32px 12px;background:linear-gradient(#edf3ec,#fffaf0);border:double 5px #c2b698;white-space:pre-wrap;line-height:2.2;overflow-wrap:anywhere"><h2>謹　告</h2>'+txt(words(j).split('\n').slice(1).join('\n'))+'</article>'+row(btn('notice','編輯')+btn('sendNotice','分享訃聞文字','',true)+btn('noticePic','輸出圖片')+btn('open','返回案件',id))
+ }
+ function words(j){const n=j.notice;return ['謹告','深切追念 '+n.person,'謹訂於 '+n.when.replace('T',' ')+'（台灣時間）','於 '+n.place,'舉行告別式',n.words,n.by+' 敬告'].join('\n')}
+ function plusSubmit(j,kind,v,fail){
+  if(kind==='reply'){
+   const x=snapshot(j);
+   if(v('code').toUpperCase()!==x.code)return fail('代碼與最新版不符，請重新核對。');
+   if(v('answer')==='確認報價')delete j.approvedAmount;
+   (x.replies??=[]).push({when:date(),answer:v('answer'),msg:v('reply')});save();return go('history',id,memory?'無法寫入本機':'已登錄回覆')
+  }
+  if(kind==='addon'){
+   const qty=+v('qty'),rate=+v('rate');
+   if(!v('title')||!v('unit')||!v('reason')||!/^\d{1,5}$/.test(v('qty'))||!/^\d{1,8}$/.test(v('rate'))||qty*rate<=0||j.price+qty*rate>999999999)return fail('請填齊資料，確認數量、單價及總額。');
+   snapshot(j);
+   if(j.stage!=='洽談中')j.approvedAmount??=j.price;
+   const item={key:uniqueId(),group:'追加服務',name:v('title'),unit:v('unit'),spec:v('reason'),rate};
+   j.price+=qty*rate;j.details+='\n【追加服務】\n'+item.name+'　'+qty+item.unit+' × '+money(rate)+' ＝ '+money(qty*rate)+'\n  ・'+item.spec;
+   if(j.bill){j.bill.items=[...j.bill.items,item];j.bill.lines.push({...item,qty});j.bill.price=j.price;j.bill.details=j.details}
+   snapshot(j);save();return go('quote',id,memory?'未能儲存':'已保留舊版，請重新確認報價')
+  }
+  if(kind==='notice'){
+   const n=Object.fromEntries(['person','when','place','words','by'].map(k=>[k,v(k)]));
+   const t=Date.parse(n.when+'Z');
+   if(!n.person||!n.by||!n.place||!Number.isFinite(t))return fail('請補齊稱謂、時間、會場與敬告人。');
+   j.notice=n;
+   ['確認會場與流程','家屬接待','告別式'].forEach((title,i)=>{
+    const old=j.tasks.find(x=>x.auto===i);
+    if(old?.done||old?.manual)return;
+    const task={auto:i,title,when:new Date(t-[24,1,0][i]*3600000).toISOString().slice(0,16),place:n.place,who:'',done:false};
+    if(old)Object.assign(old,task);else j.tasks.push({...task,id:uniqueId()})
+   });save();return go('card',id,memory?'未能儲存':'已更新訃聞及工作行程')
+  }
+ }
+ function downloadPages(pages,format){
+  const data=pages.map(p=>Uint8Array.from(atob(p),c=>c.charCodeAt(0)));
+  const el=panel.querySelector('#msg');el.textContent='';
+  function link(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.textContent='下載 '+name;a.style='display:block;padding:10px';el.append(a);setTimeout(()=>URL.revokeObjectURL(a.href),300000);if(format==='pdf'||pages.length===1)a.click()}
+  if(format==='jpg')data.forEach((p,i)=>link(new Blob([p],{type:'image/jpeg'}),(view==='card'?'訃聞':'報價')+(i+1)+'.jpg'));
+  else{
+   let size=0;const parts=[],offset=[0];
+   function put(s){parts.push(s);size+=s.length}
+   function obj(s){offset.push(size);put((offset.length-1)+' 0 obj\n'+s+'\nendobj\n')}
+   put('%PDF-1.4\n');obj('<< /Type /Catalog /Pages 2 0 R >>');obj('<< /Type /Pages /Count '+data.length+' /Kids ['+data.map((_,i)=>(3+3*i)+' 0 R').join(' ')+'] >>');
+   data.forEach((p,i)=>{
+    obj('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /I '+(5+i*3)+' 0 R >> >> /Contents '+(4+i*3)+' 0 R >>');
+    const body='q 595 0 0 842 0 0 cm /I Do Q';obj('<< /Length '+body.length+' >>\nstream\n'+body+'\nendstream');
+    offset.push(size);put((5+i*3)+' 0 obj\n<< /Type /XObject /Subtype /Image /Width 1240 /Height 1754 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+p.length+' >>\nstream\n');put(p);put('\nendstream\nendobj\n')
+   });
+   const start=size;put('xref\n0 '+offset.length+'\n0000000000 65535 f \n'+offset.slice(1).map(n=>String(n).padStart(10,'0')+' 00000 n \n').join('')+'trailer\n<< /Size '+offset.length+' /Root 1 0 R >>\nstartxref\n'+start+'\n%%EOF');
+   link(new Blob(parts,{type:'application/pdf'}),'服務報價.pdf')
+  }
+  el.scrollIntoView({block:'center'})
+ }
+ function auditUI(){
+  return '<h3>核對手上的報價</h3>'+note('選取一張照片，或直接貼上明細。iOS App 使用裝置端文字辨識，照片不會上傳或存入案件。')+
+   '<label>拍照或選擇照片<input type="file" id="photoQuote" accept="image/*"></label><img id="photoView" style="max-width:100%" alt="" hidden><p id="scanState" role="status"></p><label>請先校對文字<textarea rows="8" id="scanLines" placeholder="接體人員 2名 × 750 ＝ 1,500\n靈車 6,000\n合計 7,500"></textarea></label>'+note('每行一項，金額放最後。支援數量 × 單價 ＝ 小計。僅核對算式、同名項目及另計提示，無法判斷行情、合約效力或自動辨識套餐折扣。')+row(btn('checkMath','核對費用','',true)+btn('desk','工作台')+'<button data-page="home" class="secondary">民眾首頁</button>')+'<div id="findings" aria-live="polite"></div>'
+ }
+ function checkMath(){
+  const lines=panel.querySelector('#scanLines').value.normalize('NFKC').replace(/[,，]|NT\s*\$|\$|元/gi,'').split('\n');
+  let total=0,count=0,declared=null;const flags=[],seen=new Set();
+  for(let line of lines){
+   line=line.trim();if(!line)continue;
+   if(/另計|實報|未標價|待定|加價|另收|優惠|折扣|不含|另付|^-/.test(line)){flags.push('另外核對 · '+line);continue}
+   if(/^(?:報價總額|合計|總計|總額|總價|應付金額)\s*:?\s*\d+$/.test(line)){if(declared!==null)flags.push('有多筆總額，僅比對最後一筆');declared=+line.match(/\d+$/)[0];continue}
+   if(/結緣|免費/.test(line)){flags.push('確認是否免收費 · '+line);continue}
+   const m=line.match(/^(.+?)\s+(\d+)\s*[^\d×xX=]*[×xX*]\s*(\d+)\s*=\s*(\d+)$/);
+   const single=line.match(/^([^\d×=]+?)(?:\s+|:)\s*(\d+)$/);
+   if(!m&&!single){flags.push('請人工核對 · '+line);continue}
+   const key=(m||single)[1].replace(/\s/g,'');
+   if(seen.has(key))flags.push('同名項目，確認有無重複 · '+key);
+   seen.add(key);
+   if(m&&+m[2]*+m[3]!==+m[4])flags.push(key+' 算式不符，應為 '+money(+m[2]*+m[3]));
+   total+=+(m?m[4]:single[2]);count++
+  }
+  if(declared!==null&&total!==declared)flags.push('與單據總額相差 '+money(Math.abs(total-declared))+'，請確認未計項目或折扣。');
+  panel.querySelector('#findings').innerHTML='<article><b>已讀 '+count+' 筆小計 · '+money(total)+'</b>'+note(declared===null?'未讀到總額':('單據總額 '+money(declared)))+flags.map(note).join('')+note('請逐行與原單確認。')+'</article>'
+ }
+ panel.addEventListener('change',e=>{
+  if(e.target.id!=='photoQuote')return;
+  const f=e.target.files[0],status=panel.querySelector('#scanState'),box=panel.querySelector('#scanLines'),preview=panel.querySelector('#photoView');
+  if(!f)return;
+  const key=uniqueId();status.dataset.key=key;status.textContent='正在讀取照片…';box.value='';panel.querySelector('#findings').textContent='';
+  const image=new Image(),url=URL.createObjectURL(f);
+  image.onerror=()=>{URL.revokeObjectURL(url);status.textContent='圖片無法讀取，請改用 JPG 或貼入文字。'};
+  image.onload=async()=>{
+   URL.revokeObjectURL(url);
+   if(status.dataset.key!==key)return;
+   const c=document.createElement('canvas'),scale=Math.min(1,2200/Math.max(image.width,image.height));c.width=image.width*scale;c.height=image.height*scale;
+   c.getContext('2d').drawImage(image,0,0,c.width,c.height);preview.src=c.toDataURL('image/jpeg',.92);preview.hidden=false;
+   window.quoteScan=(k,lines)=>{if(k!==key||status.dataset.key!==key||!status.isConnected)return;status.textContent=lines.length?'文字已讀取，請校對後再核對費用。':'未讀到文字。可用手機相簿拷貝文字，貼到下方。';if(!box.value)box.value=lines.join('\n')};
+   const bridge=window.webkit?.messageHandlers?.readQuote;
+   if(bridge){status.textContent='正在裝置上辨識…';bridge.postMessage({key,image:preview.src.split(',')[1]});return}
+   if(window.TextDetector){try{return window.quoteScan(key,(await new TextDetector().detect(c)).map(x=>x.rawValue))}catch{}}
+   status.textContent='這個瀏覽器沒有提供文字辨識，請從相簿拷貝文字或照圖輸入。'
+  };image.src=url
+ });
+
  function detail(j){
+  const latest=snapshot(j);
+
   const got=sum(j,'收款'),cost=sum(j,'成本');
   return row(btn('desk','‹ 案件清單')+btn('edit','編輯案件'))+
    '<h3>'+txt(j.name)+'</h3>'+row(badge(j.closed?'已結案':j.stage)+badge(j.type)+txt(j.area))+
    (j.phone?'<p>'+dial(j.phone)+'</p>':'')+note(j.memo)+
-   `<div class="jhero">${txt(j.service)} · 報價 ${money(j.price)}<strong>${j.stage==='洽談中'?'洽談中，未列應收':'未收 '+money(balance(j))}</strong>實收 ${money(got)}　成本 ${money(cost)}<hr>預估毛利 ${money(j.price-cost)}<br>實收扣成本 ${money(got-cost)}</div>`+
+   `<div class="jhero">${txt(j.service)} · 報價 ${money(j.price)}<strong>${j.stage==='洽談中'?'洽談中，未列應收':'未收 '+money(balance(j))}</strong>實收 ${money(got)}　成本 ${money(cost)}<hr>預估毛利 ${money(effective(j)-cost)}<br>實收扣成本 ${money(got-cost)}</div>`+
    row(btn('lines',j.bill?'編輯條列報價':'改用條列報價')+btn('quote','預覽與分享報價')+(j.closed?'':btn('task','＋ 排行程')))+
+   (j.approvedAmount!=null?note('變更待確認。未收及毛利暫按原金額 '+money(j.approvedAmount)+' 計算。'):'')+
+   note('第 '+j.versions.length+' 版 · '+(latest.replies?.at(-1)?.answer||'尚未登錄回覆'))+
+   row(btn('history','歷次報價與回覆')+(j.closed?'':btn('addon','＋ 追加費用'))+(j.notice?btn('card','查看電子訃聞'):j.closed?'':btn('notice','製作訃聞與行程')))+
    '<h3>工作行程</h3>'+agenda([j])+tasks([j]).filter(t=>t.done).map(t=>row('✓ '+txt(t.when.replace('T',' ')+' '+t.title)+(j.closed?'':btn('done','復原',t.id)))).join('')+
    '<h3>收支明細</h3>'+row((j.stage==='洽談中'?btn('accept','確認承接','',true):btn('receive','＋ 收款','',true))+btn('cost','＋ 成本'))+
    (j.entries.map(e=>'<article>'+row(badge(e.type)+'<b>'+money(e.amount)+'</b>'+btn('remove','刪除',e.id))+note(e.day+' · '+e.label)+'</article>').join('')||note('尚無收支紀錄。'))+
@@ -304,12 +444,13 @@ const business=(()=>{
  }
  function content(){
   const j=current();
+  const extraPage=plusView(j);if(extraPage)return extraPage;
   if(view==='lines')return sheet(j);
   if(view==='calendar')return '<h3>全部待辦行程</h3>'+agenda(list())+btn('desk','回工作台');
   if(view==='edit')return editor(j);
   if(view==='use')return editor({},state.offers[template]);
   if(!j||view==='desk')return overview();
-  if(view==='quote')return '<h3>給家屬或客戶的報價</h3><article style="white-space:pre-wrap">'+txt(quote(j))+'</article>'+row(btn(j.bill?'lines':'edit','編輯報價與留言')+btn('jpg','輸出圖片')+btn('pdf','輸出 PDF','',true)+btn('share','分享文字')+btn('open','返回案件',id));
+  if(view==='quote')return '<h3>給家屬或客戶的報價</h3><article style="white-space:pre-wrap">'+txt(outgoing(j))+'</article>'+row(btn(j.bill?'lines':'edit','編輯報價與留言')+btn('jpg','輸出圖片')+btn('pdf','輸出 PDF','',true)+btn('share','分享至 LINE 等')+btn('history','登錄家屬回覆')+btn('open','返回案件',id));
   const task=j.tasks.find(t=>t.id===taskId);
   if(view==='task')return '<h3>'+txt(j.name)+(task?' · 編輯行程':' · 新增行程')+'</h3>'+form('task',input('title','工作項目',task?.title,'required')+input('when','日期時間（台灣）',task?.when||date(),'type="datetime-local" required')+input('place','地點',task?.place)+input('who','負責人或合作業者',task?.who)+note('行程列於工作台，不另發手機通知。'),task?'儲存行程':'加入行程')+(task?btn('unschedule','刪除行程',task.id):'');
   if(['receive','cost'].includes(view))return '<h3>'+txt(j.name)+' · '+(view==='receive'?'收款':'成本')+'</h3>'+note('未收 '+money(balance(j)))+form(view,input('amount','金額（元）','',amount+' min="1"')+input('day','入帳日期',taipeiToday(),'type="date" required max="'+taipeiToday()+'"')+input('label','項目或付款方式','','required'),'確認記帳');
@@ -325,6 +466,9 @@ const business=(()=>{
  }
  function click(a,r){
   const j=current();
+  if(a==='checkMath')return checkMath();
+  if(a==='sendNotice'&&j)return sendText(words(j));
+  if(a==='noticePic'&&j){try{return exportQuote(j,'jpg',true)}catch{panel.querySelector('#msg').textContent='圖片輸出失敗，請改用分享文字。';return}}
   if(a==='quick')return go('lines');
   if(['prices','clearQty','preset','tune','skip','apply','delPack','packSave','packUpdate','saveItems','addLine'].includes(a))return lineAction(a,r);
   if(j&&(a==='pdf'||a==='jpg')){
@@ -342,7 +486,7 @@ const business=(()=>{
   if(a==='use'){template=+r;return go('use')}
   if(a==='open')return go('detail',r);
   if(a==='start'){state.businessStart=!state.businessStart;return persist('啟動首頁已更新')}
-  if(a==='share'&&j)return window.webkit.messageHandlers.sharePlan.postMessage(quote(j));
+  if(a==='share'&&j)return sendText(outgoing(j));
   if(a==='done'){
    const t=tasks(list()).find(t=>t.id===r);
    if(!t)return;
@@ -351,6 +495,7 @@ const business=(()=>{
   }
   if(a==='accept'&&j){j.stage='已承接';return persist('已承接，可登記收款。')}
   if(a==='close'&&j){
+   if(!j.closed&&j.approvedAmount!=null)return go('detail',id,'請先確認變更後的報價。');
    if(!j.closed&&j.tasks.some(t=>!t.done))return go('detail',id,'尚有未完成行程，請先確認。');
    j.closed=!j.closed;return persist('案件狀態已更新');
   }
@@ -367,6 +512,7 @@ const business=(()=>{
  function submit(kind,v){
   const j=current(),fail=s=>panel.querySelector('.warn').textContent=s;
   const valid=n=>/^\d{1,9}$/.test(n);
+  if(j&&['reply','notice','addon'].includes(kind))return plusSubmit(j,kind,v,fail);
   if(kind==='lines')return storeLines(j,v,s=>{fail(s);panel.querySelector('.warn').scrollIntoView({block:'center'})});
   if(kind==='edit'){
    if(!v('name')||!v('service')||(!j?.bill&&(!v('area')||!v('details')||!valid(v('price')))))return fail('請填寫案件、地區、服務、明細及整數金額。');
@@ -374,15 +520,17 @@ const business=(()=>{
    if(j&&!j.bill&&+v('price')<sum(j,'收款'))return fail('報價低於已收款，請先核對收款紀錄。');
    const rec=Object.fromEntries(['name','service','area','details','comment','memo','phone','stage','type'].map(k=>[k,v(k)]));
    if(j?.bill)delete rec.details;else rec.price=+v('price');
-   if(j)Object.assign(j,rec);
+   if(j){snapshot(j);if(j.stage!=='洽談中'&&rec.price!=null&&rec.price!==j.price)j.approvedAmount??=j.price;Object.assign(j,rec)}
    else{id=uniqueId();state.jobs=[{...rec,id,tasks:[],entries:[]},...list()]}
+   snapshot(current());
   }else if(!j)return;
   else if(kind==='task'){
    if(!v('title')||!v('when'))return fail('請填寫工作及時間。');
    if(tasks(list()).some(t=>t.id!==taskId&&!t.done&&t.when===v('when')&&t.who===v('who'))&&!confirm('同一負責人已有同時段行程，仍要加入？'))return;
    const record={id:taskId||uniqueId(),title:v('title'),when:v('when'),place:v('place'),who:v('who'),done:false};
-   if(taskId)j.tasks=j.tasks.map(t=>t.id===taskId?record:t);else j.tasks.push(record);
+   if(taskId)j.tasks=j.tasks.map(t=>t.id===taskId?{...t,...record,manual:true}:t);else j.tasks.push(record);
   }else if(['receive','cost'].includes(kind)){
+   if(kind==='receive'&&+v('amount')+sum(j,'收款')>j.price)return fail('超過未收金額，請核對報價。');
    if(!valid(v('amount'))||+v('amount')<=0||!v('label')||!v('day')||v('day')>taipeiToday())return fail('請核對項目、日期與正整數金額。');
    if(kind==='receive'&&+v('amount')>balance(j))return fail('超過未收金額，請核對報價。');
    j.entries.unshift({id:uniqueId(),type:kind==='receive'?'收款':'成本',amount:+v('amount'),day:v('day'),label:v('label')});
@@ -390,7 +538,7 @@ const business=(()=>{
   persist('已儲存');
  }
  const reset=()=>{id='';view='desk';filter='all'};
- return {click,submit,reset,html:()=>'<div class="jobs"><h2>生命禮儀管理師</h2>'+content()+'</div>'};
+ return {click,submit,reset,sendText,html:()=>'<div class="jobs"><h2>生命禮儀管理師</h2>'+content()+'</div>'};
 })();
 pages.manager=business.html;
 if(state.businessStart)active='manager';
