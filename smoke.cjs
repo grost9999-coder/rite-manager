@@ -167,7 +167,7 @@ if(process.argv[2]==='ios-native/Guide.html'){
  enter('task',{title:'會場改期',when:day+'T10:00',who:'小陳',place:'會場'});
  assert(screen().includes('會場改期')&&!screen().includes('09:00'));
  assert(screen().includes('53,000')&&screen().includes('48,000'));
- job('quote');job('share');
+ job('quote');assert(screen().includes('class="folio"')&&screen().includes('整案')&&!/內部說明|0912345678|小陳/.test(screen()));job('share');
  assert(shared.includes('68,000')&&!/內部說明|0912|53,000|小陳/.test(shared));
  job('open',findRef('open'));job('receive');enter('receive',{amount:'50000',label:'尾款',day});
  assert(mobile.panel.querySelector('.warn').textContent.includes('超過'));
@@ -191,7 +191,7 @@ if(process.argv[2]==='ios-native/Guide.html'){
  assert(['2,400','家屬留言','新項目','兩地接送'].every(x=>shared.includes(x)));job('lines');assert(screen().includes('name="rate2" value="800"'));
  job('open',findRef('open'));job('accept');job('addon');
  enter('addon',{title:'追思花籃',unit:'對',qty:'2',rate:'500',reason:'會場加花'});
- assert(screen().includes('3,400'));job('share');
+ assert(screen().includes('3,400')&&screen().includes('追思花籃')&&screen().includes('追加服務'));job('share');
  const code=shared.match(/第 3 版 · (\w+)/)[1];
  job('open',findRef('open'));assert(screen().includes('未收 NT$2,400'));job('history');assert(screen().includes('2,400')&&screen().includes('3,400'));
  enter('reply',{code:'OLD',answer:'確認報價'});assert(mobile.panel.querySelector('.warn').textContent.includes('不符'));
@@ -203,6 +203,8 @@ if(process.argv[2]==='ios-native/Guide.html'){
  job('open',findRef('open'));assert.equal(screen().split('家屬接待').length,2);assert(screen().includes('11:00'));
  job('desk');job('audit');mobile.panel.querySelector('#scanLines').value='接運 2名 × 750 = 1,400\n接運 500\n合計 2000\n另計場租';
  job('checkMath');const findings=mobile.panel.querySelector('#findings').innerHTML;assert(['算式不符','同名','相差 NT$100','另計場租'].every(x=>findings.includes(x)),findings);
+ mobile.panel.querySelector('#scanLines').value='接運 2,500 ～ 4,000';job('checkMath');assert(mobile.panel.querySelector('#findings').innerHTML.includes('價格區間'));
+ console.log('PASS formatted quotes, private fields and range exclusion');
  console.log('PASS revisions, add-ons, reply code, notice rescheduling and quote audit');
  job('desk');job('open',findRef('open'));job('delete');
  console.log('PASS grouped quotes, saved edits and comments');

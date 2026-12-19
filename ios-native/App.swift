@@ -21,6 +21,7 @@ struct Guide: UIViewControllerRepresentable {
 }
 
 final class GuideController: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
+    private var activeScan: (key: String, request: VNRecognizeTextRequest)?
     let web = WKWebView(frame: .zero, configuration: WKWebViewConfiguration())
     private let guide = Bundle.main.url(forResource: "Guide", withExtension: "html")!
 
@@ -78,22 +79,31 @@ final class GuideController: UIViewController, WKNavigationDelegate, WKUIDelegat
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
         guard message.frameInfo.isMainFrame, message.webView === web,
-              web.url?.path == guide.path, presentedViewController == nil else { return }
+              web.url?.path == guide.path else { return }
         let rect = CGRect(x: view.bounds.midX, y: view.bounds.midY, width: 1, height: 1)
         if message.name == "readQuote" {
-            guard let payload = message.body as? [String: String],
-                  let key = payload["key"], let raw = payload["image"],
-                  raw.count < 16000000, let data = Data(base64Encoded: raw) else {
-                unavailable("照片無法讀取，請改用較小的圖片。")
+            guard let payload = message.body as? [String: String] else { return }
+            if let cancel = payload["cancel"] {
+                if activeScan?.key == cancel {
+                    activeScan?.request.cancel()
+                    activeScan = nil
+                }
                 return
             }
+            guard let key = payload["key"], let raw = payload["image"] else { return }
+            activeScan?.request.cancel()
+            let request = VNRecognizeTextRequest()
+            activeScan = (key, request)
+            let detailed = payload["mode"] == "detail"
             DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-                let request = VNRecognizeTextRequest()
+                // Keep Traditional Chinese available even on devices with Latin-only fast recognition.
                 request.recognitionLevel = .accurate
                 request.recognitionLanguages = ["zh-Hant", "en-US"]
-                request.usesLanguageCorrection = true
+                request.usesLanguageCorrection = detailed
+                request.minimumTextHeight = detailed ? 0.003 : 0.007
                 var lines: [String] = []
                 do {
+                    guard raw.utf8.count < 16000000, let data = Data(base64Encoded: raw) else { throw URLError(.cannotDecodeRawData) }
                     try VNImageRequestHandler(data: data, options: [:]).perform([request])
                     let items = (request.results ?? []).sorted { $0.boundingBox.midY > $1.boundingBox.midY }
                     var groups: [[VNRecognizedTextObservation]] = []
@@ -113,12 +123,14 @@ final class GuideController: UIViewController, WKNavigationDelegate, WKUIDelegat
                 } catch { lines = [] }
                 let result = lines
                 DispatchQueue.main.async { [weak self] in
-                    guard let self = self, self.web.url?.path == self.guide.path else { return }
+                    guard let self = self, self.activeScan?.key == key, self.web.url?.path == self.guide.path else { return }
+                    self.activeScan = nil
                     self.web.callAsyncJavaScript("window.quoteScan?.(key, lines)", arguments: ["key":key, "lines":result], in: nil, in: .page, completionHandler: nil)
                 }
             }
             return
         }
+        guard presentedViewController == nil else { return }
         if message.name == "exportQuote" {
             guard let payload = message.body as? [String: Any],
                   let format = payload["format"] as? String, ["jpg", "pdf"].contains(format),

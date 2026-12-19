@@ -88,6 +88,20 @@ edit('</head>',`<style>
 .jobs article{border:1px solid #e2ded4;border-radius:16px;padding:12px 15px;background:#fffcf6;margin:14px 0}
 .jobs .tag{padding:4px 11px;border-radius:20px;color:#395e50;background:#e5efe7}
 .jobs .tag+.tag{color:#834723;background:#f8e8d8}
+.jobs .folio{background:#fffefa;border:1px solid #dfdfd3;border-radius:18px;overflow:hidden;line-height:1.55;font-size:16px;color:#203d35;box-shadow:0 6px 20px #234b3e09}
+.folio .mast{background:#204f45;color:#fff9eb;padding:20px;border-bottom:3px solid #c6a46d;font-size:.9em}
+.folio .mast div{color:#f1dbab;letter-spacing:.08em}
+.folio strong{display:block;font-size:1.55em;padding:4px 0;color:inherit}
+.folio .line,.folio .sum,.folio .serial{display:flex;flex-wrap:wrap;gap:6px 12px;justify-content:space-between;align-items:center;padding:13px 16px}
+.folio .serial,.folio .line div div,.folio .spec{font-size:.88em;color:#526860}
+.folio .line{border-top:1px solid #e4eae3}
+.folio .line>div{flex:1 1 125px;min-width:0}
+.folio .line>b{color:#204f45;font-variant-numeric:tabular-nums}
+.folio .group{background:#e8f0eb;padding:7px 13px;border-left:4px solid #b98f50;font-weight:600}
+.folio .sum{background:#faf3e3;color:#204f45;font-weight:bold}
+.folio .spec{padding:0 16px 13px;white-space:pre-wrap}
+.folio .memo{padding:12px 16px;white-space:pre-wrap;font-size:.94em}
+.folio .memo b{display:block;color:#805f33;margin-bottom:4px}
 .jobs .jhero{color:#fcfaf0;background:radial-gradient(ellipse at 100% 0%,#658979,#2b534a 78%);border-radius:19px;padding:18px 17px;margin:15px 0;font-size:15px}
 .jobs .jhero strong{display:block;font-size:clamp(22px,6vw,32px);color:#fff3cf;margin:4px 0;font-variant-numeric:tabular-nums}
 .jobs .jhero hr{border:0;border-top:1px solid #ffffff44;margin:13px 0}

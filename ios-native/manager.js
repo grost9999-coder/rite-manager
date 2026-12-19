@@ -200,6 +200,87 @@ const business=(()=>{
   syncQuote(f);
  }
  // Render the same public fields for both formats. Each page is independently shareable.
+ function quoteData(j){
+  const v=snapshot(j),lines=j.bill?.lines;
+  return {code:v.code,version:j.versions.length,day:v.when.slice(0,10),title:j.service,issuer:j.issuer,area:j.area,
+   items:lines?.length?lines.map(l=>({group:l.group,name:l.name,spec:l.spec,q:l.qty+l.unit,rate:l.rate===null?'待確認':money(l.rate),amount:labelPrice(l,l.rate===null?null:l.rate*l.qty)})):
+   [{group:'服務內容',name:j.service,spec:j.details,q:'整案',rate:'—',amount:money(j.price)}],
+   total:money(j.price),caption:j.bill?.unknown?'已標價合計':'報價總額',
+   notes:[['另計與說明',j.bill?.extra],['待確認項目',j.bill?.unknown?'未標價的項目未計入合計，請另行確認。':''],['付款條件與期限',j.pay],['給家屬的留言',j.comment],['報價核對','現有可查詢到的價格提供給您參考，實際費用與服務內容請與業者溝通確認。\n請回覆「確認 '+v.code+'」或「修改 '+v.code+' ＋意見」。簽約另辦。']].filter(x=>x[1])}
+ }
+ function quotePreview(j){
+  const d=quoteData(j);
+  return '<section class="folio"><div class="mast"><div>禮儀服務報價單　 ·　 第 '+d.version+' 版</div><strong>'+txt(d.title)+'</strong>'+txt([d.issuer,d.area].filter(Boolean).join(' ｜ '))+'</div>'+
+    '<div class="serial">'+txt(d.day)+'<span>核對碼　'+txt(d.code)+'</span></div>'+
+    d.items.map((i,k)=> (d.items[k-1]?.group===i.group?'':'<div class="group">'+txt(i.group)+'</div>')+
+    '<div class="line"><div><b>'+txt(i.name)+'</b><div>'+txt(i.q+(i.rate==='—'?'':' × '+i.rate))+'</div></div><b>'+txt(i.amount)+'</b></div>'+
+    (i.spec?'<div class="spec">'+txt(i.spec)+'</div>':'')).join('')+
+    '<div class="sum">'+d.caption+'<strong>'+d.total+'</strong></div>'+
+    d.notes.map(([k,v])=>'<div class="memo"><b>'+txt(k)+'</b><div>'+txt(v)+'</div></div>').join('')+'</section>'
+ }
+ function drawQuote(j,c,finish){
+  const d=quoteData(j),pine='#204f45',gold='#b98f50',ink='#203d35',muted='#526860',cream='#faf5ea';
+  let y=0,page=0;
+  const rect=(x,t,w,h,color)=>{c.fillStyle=color;c.fillRect(x,t,w,h)};
+  const font=(n,b)=>{c.font=(b?'bold ':'')+n+'px "PingFang TC","Noto Sans CJK TC",sans-serif'};
+  function put(s,x,t,n,color=ink,b=false,align='left',max=1080){
+   font(n,b);c.textAlign=align;c.fillStyle=color;c.fillText(String(s),x,t,max)
+  }
+  function wrap(s,w,n,b=false){
+   font(n,b);const out=[];
+   for(const para of String(s||'').split('\n')){
+    let line='';
+    for(const ch of para){if(c.measureText(line+ch).width>w){out.push(line);line=''}line+=ch}
+    out.push(line)
+   }
+   return out
+  }
+  function begin(){
+   page++;rect(0,0,1240,1754,'#fffefa');rect(0,0,1240,196,pine);rect(0,196,1240,5,gold);
+   c.save();c.translate(124,125);c.strokeStyle='#efdaaa';c.lineWidth=3;
+   for(const angle of [-1.05,-.53,0,.53,1.05]){
+    c.save();c.rotate(angle);c.beginPath();c.moveTo(0,0);c.bezierCurveTo(-23,-24,-15,-50,0,-66);c.bezierCurveTo(15,-50,23,-24,0,0);c.stroke();c.restore()
+   }c.restore();
+   put('禮儀服務報價單',221,105,51,'#fffaf0',true);put('S E R V I C E    Q U O T A T I O N',224,150,21,'#ebd9b3');
+   put(d.day.replaceAll('-',' / '),1164,87,28,'#fffaf0',false,'right');put('第 '+d.version+' 版    ·    '+d.code,1164,140,26,'#ebd9b3',false,'right');
+   rect(76,1634,1088,2,'#d7dfd8');put('報價核對碼    '+d.code,76,1693,23,muted);put('新臺幣     /     第 '+page+' 頁',1164,1693,23,muted,false,'right');y=246
+  }
+  function space(n){if(y+n>1598){finish();begin();return true}return false}
+  function block(s,n,b,color){
+   for(const line of wrap(s,1080,n,b)){space(n+15);put(line,76,y+n,n,color,b);y+=n+15}
+  }
+  function header(group){
+   rect(76,y,1088,62,'#e8f0eb');rect(76,y,6,62,gold);
+   put(group,101,y+41,27,pine,true,'left',410);
+   for(const [s,x] of [['數量',684],['單價',901],['小計',1142]])put(s,x,y+41,25,pine,true,'right');
+   y+=62
+  }
+  const airy=d.items.length<=3&&d.notes.length<=2&&JSON.stringify(d).length<1050;
+  begin();if(airy)y+=44;block(d.title,airy?48:40,true,pine);
+  if(d.issuer||d.area)block([d.issuer,d.area].filter(Boolean).join('　｜　'),28,false,muted);
+  y+=airy?66:31;
+  let group;
+  for(const i of d.items){
+   const names=wrap(i.name,437,30,true),desc=i.spec?wrap(i.spec,1020,26):[];
+   const changed=i.group!==group;group=i.group;
+   const height=(airy?76:32)+names.length*43+desc.length*38;
+   const fresh=space((changed?80:0)+Math.min(1150,height));
+   if(fresh||changed){if(!fresh)y+=12;header(group)}
+   y+=airy?34:12;
+   put(i.q,684,y+33,27,ink,false,'right',135);put(i.rate,901,y+33,28,muted,false,'right',207);put(i.amount,1142,y+33,30,pine,true,'right',230);
+   for(const line of names){if(space(43))header(group);put(line,101,y+33,30,ink,true);y+=43}
+   for(const line of desc){if(space(38))header(group+'（續）');put(line,101,y+28,26,muted);y+=38}
+   y+=airy?38:16;rect(76,y,1088,2,'#e0e6df');y+=4
+  }
+  if(airy)y+=38;space(132);y+=18;rect(76,y,1088,103,cream);put(d.caption,103,y+64,32,pine,true);put(d.total,1141,y+68,45,pine,true,'right');y+=132;
+  if(airy)y+=42;
+  for(const [k,v] of d.notes){
+   const lines=wrap(v,1080,27);space(70+Math.min(lines.length,5)*39);
+   put(k,76,y+32,28,'#886332',true);y+=46;
+   for(const line of lines){space(39);put(line,76,y+29,27,muted);y+=39}y+=24
+  }
+  finish()
+ }
  function exportQuote(j,format,notice=false){
   const canvas=document.createElement('canvas');
   canvas.width=1240;canvas.height=1754;
@@ -215,15 +296,18 @@ const business=(()=>{
    write(taipeiToday(),1164,101,29,false,'#fff9ed','right');y=236;
   }
   function end(){
+   if(notice){
    c.fillStyle='#d6e2d9';c.fillRect(76,1636,1088,2);
    write(notice?'敬致親友':'報價明細  /  新臺幣',76,1695,24);
    write('第 '+(pages.length+1)+' 頁',1164,1695,24,false,'#26584b','right');
+   }
    const url=canvas.toDataURL('image/jpeg',0.93);
    if(!url.startsWith('data:image/jpeg;base64,'))throw Error('image');
    pages.push(url.split(',')[1]);
   }
+  if(notice){
   begin();
-  for(const line of (notice?words(j):outgoing(j)).split('\n').slice(1)){
+  for(const line of words(j).split('\n').slice(1)){
    if(notice){c.fillStyle='#28564b';y+=58}
    const heading=line.startsWith('【'),total=/^(報價總額|已標價合計)/.test(line);
    const size=notice?40:total?38:heading?32:29;
@@ -246,6 +330,7 @@ const business=(()=>{
    }
   }
   end();
+  }else drawQuote(j,c,end);
   const bridge=window.webkit?.messageHandlers?.exportQuote;
   if(!bridge)return downloadPages(pages,format);
   bridge.postMessage({format,pages});
@@ -383,13 +468,14 @@ const business=(()=>{
  }
  function auditUI(){
   return '<h3>核對手上的報價</h3>'+note('選取一張照片，或直接貼上明細。iOS App 使用裝置端文字辨識，照片不會上傳或存入案件。')+
-   '<label>拍照或選擇照片<input type="file" id="photoQuote" accept="image/*"></label><img id="photoView" style="max-width:100%" alt="" hidden><p id="scanState" role="status"></p><label>請先校對文字<textarea rows="8" id="scanLines" placeholder="接體人員 2名 × 750 ＝ 1,500\n靈車 6,000\n合計 7,500"></textarea></label>'+note('每行一項，金額放最後。支援數量 × 單價 ＝ 小計。僅核對算式、同名項目及另計提示，無法判斷行情、合約效力或自動辨識套餐折扣。')+row(btn('checkMath','核對費用','',true)+btn('desk','工作台')+'<button data-page="home" class="secondary">民眾首頁</button>')+'<div id="findings" aria-live="polite"></div>'
+   '<label>拍照或選擇照片<input type="file" id="photoQuote" accept="image/*"></label><p id="scanState" role="status">選圖後自動快速辨識，小字模糊時可改用精細模式。</p>'+row(btn('reScan','快速重試')+btn('detailScan','精細辨識')+btn('stopScan','停止'))+'<img id="photoView" style="max-width:100%;max-height:32vh;object-fit:contain" alt="" hidden><label>請先校對文字<textarea rows="8" id="scanLines" placeholder="接體人員 2名 × 750 ＝ 1,500\n靈車 6,000\n合計 7,500"></textarea></label>'+note('每行一項，金額放最後。支援數量 × 單價 ＝ 小計。僅核對算式、同名項目及另計提示，無法判斷行情、合約效力或自動辨識套餐折扣。')+row(btn('checkMath','核對費用','',true)+btn('desk','工作台')+'<button data-page="home" class="secondary">民眾首頁</button>')+'<div id="findings" aria-live="polite"></div>'
  }
  function checkMath(){
   const lines=panel.querySelector('#scanLines').value.normalize('NFKC').replace(/[,，]|NT\s*\$|\$|元/gi,'').split('\n');
   let total=0,count=0,declared=null;const flags=[],seen=new Set();
   for(let line of lines){
    line=line.trim();if(!line)continue;
+   if(/\d\s*[-~～至–—]\s*\d/.test(line)){flags.push('價格區間，未計入小計 · '+line);continue}
    if(/另計|實報|未標價|待定|加價|另收|優惠|折扣|不含|另付|^-/.test(line)){flags.push('另外核對 · '+line);continue}
    if(/^(?:報價總額|合計|總計|總額|總價|應付金額)\s*:?\s*\d+$/.test(line)){if(declared!==null)flags.push('有多筆總額，僅比對最後一筆');declared=+line.match(/\d+$/)[0];continue}
    if(/結緣|免費/.test(line)){flags.push('確認是否免收費 · '+line);continue}
@@ -405,26 +491,60 @@ const business=(()=>{
   if(declared!==null&&total!==declared)flags.push('與單據總額相差 '+money(Math.abs(total-declared))+'，請確認未計項目或折扣。');
   panel.querySelector('#findings').innerHTML='<article><b>已讀 '+count+' 筆小計 · '+money(total)+'</b>'+note(declared===null?'未讀到總額':('單據總額 '+money(declared)))+flags.map(note).join('')+note('請逐行與原單確認。')+'</article>'
  }
- panel.addEventListener('change',e=>{
-  if(e.target.id!=='photoQuote')return;
-  const f=e.target.files[0],status=panel.querySelector('#scanState'),box=panel.querySelector('#scanLines'),preview=panel.querySelector('#photoView');
+ let scan=null;
+ function stopScan(message){
+  if(!scan)return;
+  const {key,timer,status}=scan;scan=null;clearTimeout(timer);
+  status.textContent=message;
+  window.webkit?.messageHandlers?.readQuote?.postMessage({cancel:key});
+ }
+ function startScan(f,fine){
   if(!f)return;
-  const key=uniqueId();status.dataset.key=key;status.textContent='正在讀取照片…';box.value='';panel.querySelector('#findings').textContent='';
+  const status=panel.querySelector('#scanState'),box=panel.querySelector('#scanLines'),preview=panel.querySelector('#photoView');
+  if(box.value.trim()&&!confirm('重新辨識將取代已校對的文字，是否繼續？'))return;
+  stopScan('已停止');
+  preview.hidden=true;box.value='';
+  const key=uniqueId(),old=box.value;
+  const timer=setTimeout(()=>{if(scan?.key===key)stopScan('辨識逾時，請裁切到明細區再試，或直接貼上文字。')},fine?30000:15000);
+  scan={key,timer,status};status.textContent='正在處理照片…';panel.querySelector('#findings').textContent='';
+  const live=()=>scan?.key===key&&status.isConnected;
+  window.quoteScan=(k,lines)=>{
+   if(k!==key||!live())return;
+   clearTimeout(timer);scan=null;
+   if(!lines.length){status.textContent='沒有辨識到文字，請試精細辨識或裁切照片。';return}
+   if(box.value!==old){status.textContent='已保留你輸入的文字。';return}
+   box.value=lines.join('\n');status.textContent='已讀取 '+lines.length+' 行，請核對文字及數字。';
+  };
   const image=new Image(),url=URL.createObjectURL(f);
-  image.onerror=()=>{URL.revokeObjectURL(url);status.textContent='圖片無法讀取，請改用 JPG 或貼入文字。'};
+  image.onerror=()=>{URL.revokeObjectURL(url);if(live())stopScan('圖片讀取失敗，請改用 JPG。')};
   image.onload=async()=>{
-   URL.revokeObjectURL(url);
-   if(status.dataset.key!==key)return;
-   const c=document.createElement('canvas'),scale=Math.min(1,2200/Math.max(image.width,image.height));c.width=image.width*scale;c.height=image.height*scale;
-   c.getContext('2d').drawImage(image,0,0,c.width,c.height);preview.src=c.toDataURL('image/jpeg',.92);preview.hidden=false;
-   window.quoteScan=(k,lines)=>{if(k!==key||status.dataset.key!==key||!status.isConnected)return;status.textContent=lines.length?'文字已讀取，請校對後再核對費用。':'未讀到文字。可用手機相簿拷貝文字，貼到下方。';if(!box.value)box.value=lines.join('\n')};
-   const bridge=window.webkit?.messageHandlers?.readQuote;
-   if(bridge){status.textContent='正在裝置上辨識…';bridge.postMessage({key,image:preview.src.split(',')[1]});return}
-   if(window.TextDetector){try{return window.quoteScan(key,(await new TextDetector().detect(c)).map(x=>x.rawValue))}catch{}}
-   status.textContent='這個瀏覽器沒有提供文字辨識，請從相簿拷貝文字或照圖輸入。'
+   URL.revokeObjectURL(url);if(!live())return;
+   try{
+    const c=document.createElement('canvas'),scale=Math.min(1,(fine?2200:1440)/Math.max(image.width,image.height));
+    c.width=Math.max(1,Math.round(image.width*scale));c.height=Math.max(1,Math.round(image.height*scale));
+    c.getContext('2d').drawImage(image,0,0,c.width,c.height);
+    const blob=await new Promise(resolve=>c.toBlob(resolve,'image/jpeg',fine?.94:.85));
+    if(!live())return;
+    const reader=new FileReader();
+    reader.onerror=()=>{if(live())stopScan('無法解碼，請更換圖片。')};
+    reader.onload=async()=>{
+     if(!live())return;
+     preview.src=reader.result;preview.hidden=false;
+     status.textContent=fine?'精細辨識中…':'快速辨識中…';
+     try{
+      const bridge=window.webkit?.messageHandlers?.readQuote;
+      if(bridge){bridge.postMessage({key,image:reader.result.split(',')[1],mode:fine?'detail':'quick'});return}
+      if(window.TextDetector)return window.quoteScan(key,(await new TextDetector().detect(c)).map(x=>x.rawValue));
+      stopScan('瀏覽器未提供辨識，請從相簿拷貝文字貼到下方。')
+     }catch{if(live())stopScan('無法辨識，請再試一次。')}
+    };
+    reader.readAsDataURL(blob)
+   }catch{if(live())stopScan('照片處理失敗，請裁切後再試。')}
   };image.src=url
+ }
+ panel.addEventListener('change',e=>{
+  if(e.target.id==='photoQuote')startScan(e.target.files[0],false);
  });
-
  function detail(j){
   const latest=snapshot(j);
 
@@ -450,7 +570,7 @@ const business=(()=>{
   if(view==='edit')return editor(j);
   if(view==='use')return editor({},state.offers[template]);
   if(!j||view==='desk')return overview();
-  if(view==='quote')return '<h3>給家屬或客戶的報價</h3><article style="white-space:pre-wrap">'+txt(outgoing(j))+'</article>'+row(btn(j.bill?'lines':'edit','編輯報價與留言')+btn('jpg','輸出圖片')+btn('pdf','輸出 PDF','',true)+btn('share','分享至 LINE 等')+btn('history','登錄家屬回覆')+btn('open','返回案件',id));
+  if(view==='quote')return quotePreview(j)+row(btn(j.bill?'lines':'edit','編輯報價與留言')+btn('jpg','輸出圖片')+btn('pdf','輸出 PDF','',true)+btn('share','分享至 LINE 等')+btn('history','登錄家屬回覆')+btn('open','返回案件',id));
   const task=j.tasks.find(t=>t.id===taskId);
   if(view==='task')return '<h3>'+txt(j.name)+(task?' · 編輯行程':' · 新增行程')+'</h3>'+form('task',input('title','工作項目',task?.title,'required')+input('when','日期時間（台灣）',task?.when||date(),'type="datetime-local" required')+input('place','地點',task?.place)+input('who','負責人或合作業者',task?.who)+note('行程列於工作台，不另發手機通知。'),task?'儲存行程':'加入行程')+(task?btn('unschedule','刪除行程',task.id):'');
   if(['receive','cost'].includes(view))return '<h3>'+txt(j.name)+' · '+(view==='receive'?'收款':'成本')+'</h3>'+note('未收 '+money(balance(j)))+form(view,input('amount','金額（元）','',amount+' min="1"')+input('day','入帳日期',taipeiToday(),'type="date" required max="'+taipeiToday()+'"')+input('label','項目或付款方式','','required'),'確認記帳');
@@ -458,6 +578,7 @@ const business=(()=>{
  }
  let template=0;
  function go(v,ref='',msg=''){
+  if(scan)stopScan('已離開辨識');
   view=v;id=ref;changePage('manager');
   panel.querySelector('#msg').textContent=msg;
  }
@@ -466,6 +587,12 @@ const business=(()=>{
  }
  function click(a,r){
   const j=current();
+  if(a==='stopScan')return stopScan('已停止，可重新辨識。');
+  if(a==='reScan'||a==='detailScan'){
+   const el=panel.querySelector('#photoQuote');
+   if(!el.files[0]){panel.querySelector('#scanState').textContent='請先選擇照片。';return}
+   return startScan(el.files[0],a==='detailScan')
+  }
   if(a==='checkMath')return checkMath();
   if(a==='sendNotice'&&j)return sendText(words(j));
   if(a==='noticePic'&&j){try{return exportQuote(j,'jpg',true)}catch{panel.querySelector('#msg').textContent='圖片輸出失敗，請改用分享文字。';return}}
@@ -537,7 +664,7 @@ const business=(()=>{
   }
   persist('已儲存');
  }
- const reset=()=>{id='';view='desk';filter='all'};
+ const reset=()=>{if(scan)stopScan('已離開辨識');id='';view='desk';filter='all'};
  return {click,submit,reset,sendText,html:()=>'<div class="jobs"><h2>生命禮儀管理師</h2>'+content()+'</div>'};
 })();
 pages.manager=business.html;
